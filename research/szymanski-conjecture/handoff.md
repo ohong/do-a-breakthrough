@@ -85,5 +85,7 @@ python3 audit_slack_six.py \
   --output ../results/2026-07-23-slack-six/independent-audit.json
 ```
 
-The research directory is intentionally ignored by git. Preserve its result
-files: they are the evidence trail, not disposable scratch output.
+The saved evidence is tracked. New research files are ignored by default. Run
+`scripts/replay-handoffs.sh` from the repository root to check the committed
+certificates and the other studies’ controls. The replay requires Node and a
+Python interpreter with Z3. It leaves the original results untouched.
