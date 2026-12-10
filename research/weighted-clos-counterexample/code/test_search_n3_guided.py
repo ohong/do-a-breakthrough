@@ -164,7 +164,7 @@ class GuidedSearchTests(unittest.TestCase):
         profiles = Profiles("D15_3", float("inf"))
         seed = next(anchored_seeds(topology, profiles, random.Random(20261209)))
         omitted = max(range(topology.edge_count), key=seed.__getitem__)
-        args = Namespace(seed=20261209, max_proposals=1, colour_samples=1)
+        args = Namespace(seed=20261209, max_proposals=1, colouring_samples=1)
         config = SearchConfig(5, 20261209, 1000, 1, 100, 0)
         with (patch("search_n3_guided.time.monotonic", side_effect=(10.0, 10.0, 10.1, 10.2, 13.0, 13.0)),
               patch("search_n3_guided.sample_colourings", return_value=[]),
