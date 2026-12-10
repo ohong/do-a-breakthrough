@@ -11,12 +11,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import z3
 
-from screen_alphabets import CONTROLS, alphabet, block_load, controls, integer_rates
-from search_n3 import SearchConfig, parse_matrix, vertices
-from search_n3_alphabet import AlphabetSearch
+from screen_alphabets import (CONTROLS, alphabet, block_load, controls, integer_rates,
+                              one_bin, packings, screen)
+from search_n3 import SearchConfig, canonical_key, parse_matrix, vertices
+from search_n3_alphabet import AlphabetSearch, solve
 from verify_n3 import Edge, find_colouring, two_packable, verify
 
 
@@ -205,9 +207,19 @@ class VerifierTests(unittest.TestCase):
                                for e in reversed(witness["edges"])]
         self.assertTrue(verify(relabelled, True)["valid_counterexample"])
 
+    def test_isolates_require_three_empty_bins(self):
+        witness = fixture(["3/5"] * 3)
+        witness["left_vertices"].append("isolated")
+        witness["local_three_bins"]["isolated"] = [[], [], []]
+        witness["vertices_not_two_bin_packable"] = ["l", "r"]
+        self.assertTrue(verify(witness, True)["valid_counterexample"])
+        for invalid in ([[], []], [[], [], [0]]):
+            witness["local_three_bins"]["isolated"] = invalid
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "partition"):
+                verify(witness, True)
+
     def test_invalid_witnesses(self):
         for field, value, error in [
-            ("left_vertices", ["l", "isolated"], "isolated vertex"),
             ("local_three_bins", {"l": [[0], [0], [2]], "r": [[0], [1], [2]]}, "exactly once"),
             ("vertices_not_two_bin_packable", ["l"], "disagrees"),
             ("left_vertices", ["r"], "disjoint"),
@@ -248,6 +260,100 @@ class ConstructionTests(unittest.TestCase):
             for _ in range(20):
                 edges = random_packed(weights, generator)
                 self.assertTrue(loads_fit(edges, block_five(edges)))
+
+
+class AlphabetSearchTests(unittest.TestCase):
+    def test_unsorted_alphabet_and_exact_input(self):
+        ordered = (F(1), F(1, 2), F(1, 4))
+        unsorted = (F(1), F(1, 4), F(1, 2), F(1))
+        self.assertEqual(screen(ordered), screen(unsorted))
+        self.assertEqual(integer_rates(ordered), integer_rates(unsorted))
+        self.assertEqual(block_load((1, 4, 1), (9, 4, 6)), 13)
+        self.assertEqual(screen(unsorted)[1]["classification"], "ELIMINATED_DIVISIBLE_LIGHT")
+        config = SearchConfig(5, 27, 5000, 10, 10000, 0)
+        topology = parse_matrix("6")
+        f1 = alphabet(CONTROLS["F1"])
+        for weights in (f1, (f1[2], f1[0], f1[1])):
+            search = AlphabetSearch(topology, config, weights)
+            self.assertEqual(search.alphabet, f1)
+            search.master.add(*(index == value for index, value in
+                                zip(search.indices, (0, 1, 1, 2, 2, 2))))
+            self.assertEqual(search.master.check(), z3.sat)
+            self.assertEqual(search._candidate(search.master.model()).weights,
+                             (f1[0], f1[1], f1[1], f1[2], f1[2], f1[2]))
+        for invalid in (0.5, True, F(0), F(5, 4)):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ValueError, "must be exact"):
+                    screen((F(1), invalid))
+                with self.assertRaisesRegex(ValueError, "must be exact"):
+                    AlphabetSearch(topology, config, (F(1), invalid))
+
+    def test_master_and_verified_witness_with_isolate(self):
+        config = SearchConfig(2, 27, 5000, 10, 10000, 0)
+        for matrix in ("3;0", "4;0"):
+            with self.subTest(matrix=matrix):
+                topology = parse_matrix(matrix)
+                result = solve(topology, config, alphabet("3/5,2/5"), False, float("inf"))
+                self.assertEqual(result["status"], "SAT_WITNESS")
+                self.assertEqual(result["witness"]["local_three_bins"]["L1"], [[], [], []])
+                self.assertEqual(result["independent_verification"]["vertices_not_two_bin_packable"],
+                                 ["L0", "R0"])
+
+    def test_profile_enumeration_interrupts_in_progress(self):
+        with patch("screen_alphabets.time.monotonic", side_effect=(0, 0, 2)):
+            with self.assertRaisesRegex(TimeoutError, "profile/master construction"):
+                one_bin((100, 1), 100, deadline=1)
+        with patch("screen_alphabets.time.monotonic", side_effect=(0, 0, 2)):
+            with self.assertRaisesRegex(TimeoutError, "profile/master construction"):
+                packings(((0,), (1,)), 3, deadline=1)
+
+    def test_total_deadline_and_control_settings(self):
+        command = [sys.executable, str(Path(__file__).with_name("search_n3_alphabet.py"))]
+        fixed = subprocess.run(command + ["--mode", "fixed", "--matrix", "3",
+                                         "--alphabet", "1,1/100", "--total-seconds", "0.000001"],
+                               capture_output=True, text=True, check=True, timeout=10)
+        result = json.loads(fixed.stdout)["results"][0]
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual(result["reason"], "total/topology time limit during profile/master construction")
+        short = subprocess.run(command + ["--mode", "controls", "--total-seconds", "0.000001"],
+                               capture_output=True, text=True, timeout=10)
+        payload = json.loads(short.stdout)
+        self.assertEqual(short.returncode, 1)
+        self.assertIs(payload["passed"], False)
+        self.assertEqual(payload["results"], [])
+        self.assertEqual(payload["reason"], "total time limit before controls finished")
+        normal = subprocess.run(command + ["--mode", "controls", "--alphabet", "1",
+                                          "--no-require-s-gt-1"],
+                                capture_output=True, text=True, check=True, timeout=15)
+        payload = json.loads(normal.stdout)
+        self.assertIs(payload["passed"], True)
+        self.assertFalse({"alphabet", "require_s_gt_1", "global_colours"} & payload.keys())
+        self.assertEqual(
+            [(r["alphabet"], r["colour_count"], r["require_s_gt_1"]) for r in payload["results"]],
+            [(["3/5"], 2, False), (["3/5"], 5, True), (["3/5"], 5, False),
+             (["3/4", "1/2", "1/3"], 5, True), (["3/4", "1/2", "1/3"], 5, False)],
+        )
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_exhaustive_and_sampled_classes_are_disjoint(self):
+        evidence = Path(__file__).resolve().parent.parent / "results/2026-12-09-three-weight-cegar"
+
+        def keys(results):
+            keys = set()
+            for result in results:
+                topology = parse_matrix(result["topology_id"])
+                keys.add((topology.left_count, topology.right_count, canonical_key(topology)))
+            return keys
+
+        small = json.loads((evidence / "f1-exhaustive-small.json").read_text())
+        exhaustive = keys(r for report in small["reports"] for r in report["results"])
+        self.assertEqual(len(exhaustive), 15)
+        for filename, classes in (("f1-survey.json", 13), ("f1-expanded.json", 65)):
+            with self.subTest(filename=filename):
+                sampled = keys(json.loads((evidence / filename).read_text())["results"])
+                self.assertEqual(len(sampled), classes)
+                self.assertFalse(exhaustive & sampled)
 
 
 class DifferentialTests(unittest.TestCase):

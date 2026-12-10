@@ -74,11 +74,13 @@ parallel edges within each proper unweighted edge-colouring.
 
 This is a self-contained constructive proof of a known special case.
 Lin, Du, Hu and Xue, *On Rearrangeability of Multirate Clos Networks*,
-SIAM J. Comput. 28 (1999), prove the \(2n-1\) bound for a divisible
-chain of light rates with arbitrary heavy rates. The description of
-prior two-rate and divisible-light results in Ngo and Vu, SIAM J.
-Comput. 32 (2003), §§1–2, gives the source context.
-[Lin et al.](https://epubs.siam.org/doi/10.1137/S0097539796313921)
+SIAM J. Comput. 28 (1999), prove the general two-rate (2n-1) theorem
+and the (2n-1) theorem for a divisible chain of light rates with
+arbitrary heavy rates. [Lin et al.](https://epubs.siam.org/doi/10.1137/S0097539796313921)
+
+Ngo and Vu, SIAM J. Comput. 32 (2003), §§1–2, report Lin et al.'s
+divisible-light result and formulate multirate Clos rearrangeability
+as weighted edge-colouring of a bipartite multigraph.
 [Ngo and Vu](https://www.cse.buffalo.edu/~hungngo/papers/ngo-vu-SICOMP03.pdf#page=2)
 
 The peeling argument uses a common \(r\) both to bound the

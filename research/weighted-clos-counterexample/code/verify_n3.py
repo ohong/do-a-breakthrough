@@ -103,7 +103,6 @@ def checked_instance(raw, allow_synthetic):
         for edge in edges:
             actual[left.index(edge.left)][right.index(edge.right)] += 1
         require(actual == matrix, "multiplicity matrix disagrees with edges")
-    require(all(incident.values()), "isolated vertex")
     bins = raw["local_three_bins"]
     require(isinstance(bins, dict) and bins.keys() == incident.keys(),
             "local partitions must cover exactly the declared vertices")

@@ -20,8 +20,8 @@ Selection is deterministic. Wall-clock limits can change solver outcomes.
 | F1 fixed calibration | Unique matrix in the \(2\times3\) exhaustive stratum | 1 | 1 | 0 | 0 |
 
 These denominators are per run. The pilots overlap the expanded runs.
-The fixed calibration repeats one exhaustive topology. The exhaustive and
-sampled scopes may overlap.
+The fixed calibration repeats one exhaustive topology. The exhaustive F1 run shares zero canonical
+classes with the F1 pilot and zero with the expanded F1 survey.
 
 F1 expanded draws 1,200 connected matrices with entries at most nine.
 There were 711 eligible draws, 705 distinct eligible labelled matrices,
@@ -100,12 +100,5 @@ PY
 
 ## SHA-256 checksums
 
-~~~
-3e60a63cf96ba3adbd65fd25a1fb1360fe6766937e1ab9a7cffe43454cc253dd  ./alphabet-scan.json
-df35d7e36f9acd3a31adeaab326fbe15aa237828b70797b03eebdc72584c5efd  ./f1-exhaustive-2x3.json
-c96dfa91ba25ee9e18907fd40bde97b3b62645e11474586638cded088a8eabe1  ./f1-exhaustive-small.json
-1715bbbd709d7714bf0c73b06d95bd119bd5e050e53f9c4f13709c6d487dcb34  ./f1-expanded.json
-d0237c5fc5e2b7064800de15a09296cfddfc7f67197716efebf4030e5892a663  ./f1-survey.json
-2a6ccd391456e9fc4498b752aa10155f874112f860bf4bf38ffedf7b89ed93a4  ./f2-expanded.json
-cbfe2dce1bd711d0203fa36c9dfe486cc53a5313300509a1848f2deb66a1bb80  ./f2-survey.json
-~~~
+[manifest.sha256](manifest.sha256) records the digest of each of the seven
+JSON artifacts. The handoff replay verifies the manifest against those files.

@@ -5,23 +5,43 @@ import json
 from collections import defaultdict
 from fractions import Fraction
 from itertools import combinations, combinations_with_replacement
-from math import lcm
+from math import inf, lcm
+import time
+
+
+def normalize_alphabet(weights):
+    weights = tuple(weights)
+    if not weights or not all(type(weight) in (int, Fraction) and 0 < weight <= 1
+                              for weight in weights):
+        raise ValueError("alphabet weights must be exact integers or Fractions in (0, 1]")
+    return tuple(sorted({Fraction(weight) for weight in weights}, reverse=True))
 
 
 def alphabet(text):
-    weights = tuple(sorted({Fraction(part) for part in text.split(",")}, reverse=True))
-    if not weights or not all(0 < weight <= 1 for weight in weights):
-        raise ValueError("alphabet weights must be in (0, 1]")
-    return weights
+    return normalize_alphabet(Fraction(part) for part in text.split(","))
 
 
 def integer_rates(weights):
+    """Return descending distinct integer rates and their common capacity."""
+    weights = normalize_alphabet(weights)
     capacity = lcm(*(weight.denominator for weight in weights))
     return tuple(int(weight * capacity) for weight in weights), capacity
 
 
-def one_bin(rates, capacity):
+def check_deadline(deadline):
+    if time.monotonic() >= deadline:
+        raise TimeoutError("total/topology time limit during profile/master construction")
+
+
+def one_bin(rates, capacity, *, deadline=inf):
+    """Enumerate legal count vectors in the supplied integer-rate order."""
+    check_deadline(deadline)
+    if type(capacity) is not int or capacity <= 0 or not all(
+            type(rate) is int and 0 < rate <= capacity for rate in rates):
+        raise ValueError("bin rates and capacity must be positive integers with rates at most capacity")
+
     def visit(index, remaining, prefix):
+        check_deadline(deadline)
         if index == len(rates):
             yield prefix
             return
@@ -32,10 +52,12 @@ def one_bin(rates, capacity):
     return tuple(visit(0, capacity, ()))
 
 
-def packings(bins, size):
+def packings(bins, size, *, deadline=inf):
     """Map each feasible profile to one exact packing into size bins."""
+    check_deadline(deadline)
     result = {}
     for packing in combinations_with_replacement(bins, size):
+        check_deadline(deadline)
         counts = tuple(map(sum, zip(*packing)))
         if counts not in result:
             result[counts] = packing
@@ -43,9 +65,10 @@ def packings(bins, size):
 
 
 def block_load(counts, rates):
+    """Compute the block sum with counts aligned to the supplied rates."""
     degree = 0
     load = 0
-    for count, rate in zip(counts, rates):
+    for rate, count in sorted(zip(rates, counts), reverse=True):
         start = (degree + 4) // 5
         degree += count
         load += ((degree + 4) // 5 - start) * rate
@@ -53,6 +76,7 @@ def block_load(counts, rates):
 
 
 def screen(weights):
+    weights = normalize_alphabet(weights)
     rates, capacity = integer_rates(weights)
     bins = one_bin(rates, capacity)
     loads = {p: block_load(p, rates) for p in packings(bins, 3)}

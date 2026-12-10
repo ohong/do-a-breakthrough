@@ -3,8 +3,8 @@
 import argparse
 from collections import Counter, defaultdict
 from dataclasses import replace
-from functools import cached_property
 import json
+from math import inf, isfinite
 from pathlib import Path
 import random
 import subprocess
@@ -14,64 +14,78 @@ import time
 
 import z3
 
-from screen_alphabets import alphabet, block_load, integer_rates, one_bin, packings
+from screen_alphabets import (alphabet, block_load, check_deadline, integer_rates,
+                              normalize_alphabet, one_bin, packings)
 from search_n3 import (Candidate, N3CegarSearch, SearchConfig, canonical_key, parse_matrix,
                        random_connected_topology, vertices)
 
 
 class AlphabetSearch(N3CegarSearch):
-    def __init__(self, topology, config, weights, require_s=None):
+    def __init__(self, topology, config, weights, require_s=None, *, deadline=inf):
+        check_deadline(deadline)
         if require_s and config.colour_count != 5:
             raise ValueError("the block-of-five constraint requires five colours")
-        if not all(topology.incident_edges(side, vertex) for side, vertex in vertices(topology)):
-            raise ValueError("alphabet search topology must have no isolates")
         self.topology = topology
         self.config = config
-        self.alphabet = weights
-        self.rates, self.capacity = integer_rates(weights)
+        self.alphabet = normalize_alphabet(weights)
+        self.rates, self.capacity = integer_rates(self.alphabet)
         self.require_s = config.colour_count == 5 if require_s is None else require_s
         self.master = z3.Solver()
         self.master.set("random_seed", config.seed)
-        self.indices = tuple(z3.Int(f"rate_{i}") for i in range(topology.edge_count))
-        self.weights = tuple(
-            z3.Sum([z3.If(index == j, rate, 0) for j, rate in enumerate(self.rates)])
-            for index in self.indices
-        )
-        self._add_master_constraints()
+        indices = []
+        weights_by_edge = []
+        for i in range(topology.edge_count):
+            check_deadline(deadline)
+            index = z3.Int(f"rate_{i}")
+            indices.append(index)
+            weights_by_edge.append(
+                z3.Sum([z3.If(index == j, rate, 0) for j, rate in enumerate(self.rates)]))
+            self.master.add(index >= 0, index < len(self.alphabet))
+        self.indices = tuple(indices)
+        self.weights = tuple(weights_by_edge)
+        bins = one_bin(self.rates, self.capacity, deadline=deadline)
+        self.tables = (packings(bins, 2, deadline=deadline), packings(bins, 3, deadline=deadline))
+        self._add_master_constraints(deadline)
+        check_deadline(deadline)
 
-    @cached_property
-    def tables(self):
-        bins = one_bin(self.rates, self.capacity)
-        return packings(bins, 2), packings(bins, 3)
-
-    def _add_master_constraints(self):
+    def _add_master_constraints(self, deadline):
         two, three = self.tables
         rows = defaultdict(list)
-        for profile in sorted(three):
+        for profile in three:
+            check_deadline(deadline)
             rows[sum(profile)].append(profile)
-        for index in self.indices:
-            self.master.add(index >= 0, index < len(self.alphabet))
         parallel = defaultdict(list)
         for edge in self.topology.edges:
+            check_deadline(deadline)
             parallel[edge.left, edge.right].append(self.indices[edge.edge_id])
         for copies in parallel.values():
+            check_deadline(deadline)
             self.master.add(*(a <= b for a, b in zip(copies, copies[1:])))
 
         exact = []
         overloaded = []
         self.local_bin_offsets = {}
         for side, vertex in vertices(self.topology):
+            check_deadline(deadline)
             incident = self.topology.incident_edges(side, vertex)
+            if not incident:
+                continue
             for edge in incident:
                 self.local_bin_offsets[side, vertex, edge] = len(self.local_bin_offsets)
-            counts = [z3.Sum([z3.If(self.indices[edge] == i, 1, 0) for edge in incident])
-                      if incident else z3.IntVal(0) for i in range(len(self.alphabet))]
-            matches = {profile: z3.And(*(count == value for count, value in zip(counts, profile)))
-                       for profile in rows[len(incident)]}
-            self.master.add(z3.Or(*matches.values()))
-            exact.extend(match for profile, match in matches.items() if profile not in two)
-            overloaded.extend(match for profile, match in matches.items()
-                              if block_load(profile, self.rates) > self.capacity)
+            counts = []
+            for i in range(len(self.alphabet)):
+                check_deadline(deadline)
+                counts.append(z3.Sum([z3.If(self.indices[edge] == i, 1, 0) for edge in incident]))
+            matches = []
+            for profile in sorted(rows[len(incident)]):
+                check_deadline(deadline)
+                match = z3.And(*(count == value for count, value in zip(counts, profile)))
+                matches.append(match)
+                if profile not in two:
+                    exact.append(match)
+                if self.require_s and block_load(profile, self.rates) > self.capacity:
+                    overloaded.append(match)
+            self.master.add(z3.Or(*matches))
         self.master.add(z3.Or(*exact))
         if self.require_s:
             self.master.add(z3.Or(*overloaded))
@@ -125,7 +139,7 @@ class AlphabetSearch(N3CegarSearch):
             deadline = time.monotonic() + self.config.topology_seconds
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            return dict(status="UNKNOWN", reason="topology time limit during master construction")
+            return dict(status="UNKNOWN", reason="total/topology time limit during profile/master construction")
         self.config = replace(self.config, topology_seconds=remaining)
         result = super().run().to_json()
         if result["status"] == "UNSAT_TOPOLOGY":
@@ -155,8 +169,13 @@ class AlphabetSearch(N3CegarSearch):
 
 def solve(topology, config, weights, require_s, deadline):
     start = time.monotonic()
-    result = AlphabetSearch(topology, config, weights, require_s).run(
-        min(deadline, start + config.topology_seconds))
+    deadline = min(deadline, start + config.topology_seconds)
+    try:
+        search = AlphabetSearch(topology, config, weights, require_s, deadline=deadline)
+    except TimeoutError as error:
+        result = dict(status="UNKNOWN", reason=str(error))
+    else:
+        result = search.run(deadline)
     if result["status"] == "INTERNAL_ERROR":
         raise RuntimeError(result["reason"])
     columns = topology.right_count
@@ -165,7 +184,7 @@ def solve(topology, config, weights, require_s, deadline):
                 elapsed_seconds=round(time.monotonic() - start, 6))
 
 
-def controls(config):
+def controls(config, deadline):
     cases = [
         ("3", "3/5", 2, None, "SAT_WITNESS"),
         ("3", "3/5", 5, None, "UNSAT_TOPOLOGY"),
@@ -173,11 +192,21 @@ def controls(config):
         ("2,2,2;1,1,1", "9/12,6/12,4/12", 5, None, "UNSAT_TOPOLOGY"),
         ("2,2,2;1,1,1", "9/12,6/12,4/12", 5, False, "UNSAT_TOPOLOGY"),
     ]
-    results = [dict(solve(parse_matrix(matrix), replace(config, colour_count=colours),
-                          alphabet(raw), required, float("inf")),
-                    expected=expected, global_colours=colours,
-                    require_s_gt_1=colours == 5 if required is None else required)
-               for matrix, raw, colours, required, expected in cases]
+    results = []
+    for matrix, raw, colours, required, expected in cases:
+        if time.monotonic() >= deadline:
+            return dict(passed=False, reason="total time limit before controls finished",
+                        results=results)
+        weights = alphabet(raw)
+        results.append(dict(
+            solve(parse_matrix(matrix), replace(config, colour_count=colours),
+                  weights, required, deadline),
+            expected=expected, alphabet=list(map(str, weights)), colour_count=colours,
+            require_s_gt_1=colours == 5 if required is None else required,
+        ))
+    if time.monotonic() >= deadline:
+        return dict(passed=False, reason="total time limit before controls finished",
+                    results=results)
     return dict(passed=all(r["status"] == r["expected"] for r in results), results=results)
 
 
@@ -245,6 +274,8 @@ def main():
     parser.add_argument("--per-bucket", type=int, default=1)
     parser.add_argument("--max-multiplicity", type=int, default=9)
     args = parser.parse_args()
+    if not all(isfinite(limit) for limit in (args.topology_seconds, args.total_seconds)):
+        parser.error("time limits must be finite")
     if min(args.topology_seconds, args.total_seconds, args.solver_timeout_ms,
            args.max_iterations, args.pool, args.per_bucket, args.max_multiplicity) <= 0:
         parser.error("limits must be positive")
@@ -254,17 +285,19 @@ def main():
                           args.max_iterations, 0)
     started = time.monotonic()
     deadline = started + args.total_seconds
-    weights = alphabet(args.alphabet)
     if args.mode == "controls":
-        payload = controls(config)
-    elif args.mode == "fixed":
-        payload = dict(results=[solve(parse_matrix(args.matrix), config, weights,
-                                      args.require_s_gt_1, deadline)])
+        payload = controls(config, deadline)
     else:
-        payload = survey(args, config, weights, deadline)
+        weights = alphabet(args.alphabet)
+        if args.mode == "fixed":
+            payload = dict(results=[solve(parse_matrix(args.matrix), config, weights,
+                                          args.require_s_gt_1, deadline)])
+        else:
+            payload = survey(args, config, weights, deadline)
+        payload.update(alphabet=list(map(str, weights)), require_s_gt_1=args.require_s_gt_1,
+                       global_colours=5)
     counts = Counter(result["status"] for result in payload["results"])
-    payload.update(mode=args.mode, seed=args.seed, alphabet=list(map(str, weights)),
-                   require_s_gt_1=args.require_s_gt_1, global_colours=5,
+    payload.update(mode=args.mode, seed=args.seed,
                    z3_version=z3.get_version_string(), searched=len(payload["results"]),
                    elapsed_seconds=round(time.monotonic() - started, 6),
                    status_counts={s: counts[s] for s in ("SAT_WITNESS", "UNSAT_TOPOLOGY", "UNKNOWN")})
