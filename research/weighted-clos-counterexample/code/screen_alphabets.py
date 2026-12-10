@@ -126,6 +126,8 @@ def block_load(counts, rates):
 
 
 def expand_profile(profile, rates):
+    profile = tuple(profile)
+    rates = tuple(rates)
     if len(profile) != len(rates):
         raise ValueError("profile and rates must have the same length")
     return tuple(rate for rate, count in zip(rates, profile) for _ in range(count))
