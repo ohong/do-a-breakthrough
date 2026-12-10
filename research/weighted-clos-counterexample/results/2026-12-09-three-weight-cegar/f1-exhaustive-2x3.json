@@ -1,0 +1,41 @@
+{
+  "alphabet": [
+    "3/4",
+    "1/2",
+    "1/3"
+  ],
+  "elapsed_seconds": 0.226925,
+  "global_colours": 5,
+  "mode": "fixed",
+  "require_s_gt_1": true,
+  "results": [
+    {
+      "blocked_colourings": 14,
+      "elapsed_seconds": 0.226708,
+      "iterations": 14,
+      "matrix": [
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "2,2,2;2,2,2"
+    }
+  ],
+  "searched": 1,
+  "seed": 20261209,
+  "status_counts": {
+    "SAT_WITNESS": 0,
+    "UNKNOWN": 0,
+    "UNSAT_TOPOLOGY": 1
+  },
+  "z3_version": "5.4.1"
+}

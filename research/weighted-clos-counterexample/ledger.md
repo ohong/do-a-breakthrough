@@ -1,6 +1,6 @@
 # Research ledger
 
-Last updated: 2026-07-23
+Last updated: 2026-12-09
 
 ## Claim status
 
@@ -15,6 +15,26 @@ Last updated: 2026-07-23
 | Every locally feasible \(\{3/5,2/5\}\) instance is five-colourable at \(n=3\) | proved | `notes/marked-b5-theory.md` |
 | Any candidate emitted by search is correct | blocked | no candidate; verification machinery audited |
 | Any correct candidate is novel | blocked | requires final construction-specific search and expert review |
+
+## Three-weight follow-up
+
+- The mixed two-rate argument recovers a known special case of Lin et al.
+  The block-of-five criterion gives the known all-light bound and the
+  necessary \(S>1\) condition for every five-colour counterexample.
+  Exact constructive tests exercise both arguments. The arguments have
+  no formal proof artifacts. [Alphabet reductions](notes/alphabet-reductions.md)
+- Exact profiles eliminate A1–A5 by block maxima and B1–B3 by light
+  divisibility. B3 passes both elimination criteria. The selected
+  survivors are \(\{9,6,4\}/12\) and \(\{13,7,3\}/16\), with minimum
+  violating degrees six and eleven.
+- F1 sampled 65 classes, with 55 UNSAT, 10 UNKNOWN and zero witnesses.
+  F2 sampled 25 classes, with 21 UNSAT, four UNKNOWN and zero witnesses.
+  The exact 12-edge small stratum exhausted 15 classes under the cell
+  cap of two, all UNSAT. Pilot runs overlap the expanded samples.
+  [Experiment manifest](results/2026-12-09-three-weight-cegar/manifest.md)
+- Topology-level UNSAT has no independently checkable Z3 proof object.
+  The standalone exact witness checker passed the synthetic control
+  and the production search emitted zero witnesses.
 
 ## Approach-family registry
 
@@ -33,8 +53,9 @@ Last updated: 2026-07-23
   bin, so giving every edge the sole colour is proper.
 - Ngo--Vu prove \(n=2\), so a counterexample cannot occur there.
 - At \(n=3\), their published bound is six colours; Chung--Ross predicts five.
-- Ngo--Vu also prove \(m(n,2)\le\lceil 3n/2\rceil\). Hence an \(n=3\)
-  counterexample needs at least three nonisolated vertices on each side.
+- Ngo–Vu Corollaries 5.2–5.3 exclude topologies with both sides of size at
+  most two at \(n=3\). The bound uses \(r=\max(r_1,r_2)\), so shapes
+  \(2\times q\) remain eligible for \(q\ge3\).
 - If all weights are at most \(1/2\), Feige--Singh report that the stronger
   total-weight conjecture is known. A witness must mix weights above and below
   \(1/2\).

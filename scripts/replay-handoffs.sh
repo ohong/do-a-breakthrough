@@ -13,6 +13,11 @@ node amnesiac-flooding-counterexample/code/cli.js
 python3 weighted-clos-counterexample/code/search_n3.py --mode controls --output "$work/controls.json"
 python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1]))["passed"] else 1)' "$work/controls.json"
 
+python3 weighted-clos-counterexample/code/screen_alphabets.py --mode controls
+python3 -m unittest discover -s weighted-clos-counterexample/code -p 'test_weighted_clos_n3.py' -v
+python3 weighted-clos-counterexample/code/search_n3_alphabet.py --mode controls --output "$work/alphabet-controls.json"
+python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1]))["passed"] is True else 1)' "$work/alphabet-controls.json"
+
 cd szymanski-conjecture
 results=results/2026-07-23-exact-routing
 python3 code/independent_verify.py certificates "$results" --output "$work/certificates.json"

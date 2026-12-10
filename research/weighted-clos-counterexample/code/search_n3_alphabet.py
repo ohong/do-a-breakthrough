@@ -1,0 +1,281 @@
+"""Exact discrete-alphabet CEGAR over fixed bipartite multigraphs."""
+
+import argparse
+from collections import Counter, defaultdict
+from dataclasses import replace
+from functools import cached_property
+import json
+from pathlib import Path
+import random
+import subprocess
+import sys
+import tempfile
+import time
+
+import z3
+
+from screen_alphabets import alphabet, block_load, integer_rates, one_bin, packings
+from search_n3 import (Candidate, N3CegarSearch, SearchConfig, canonical_key, parse_matrix,
+                       random_connected_topology, vertices)
+
+
+class AlphabetSearch(N3CegarSearch):
+    def __init__(self, topology, config, weights, require_s=None):
+        if require_s and config.colour_count != 5:
+            raise ValueError("the block-of-five constraint requires five colours")
+        if not all(topology.incident_edges(side, vertex) for side, vertex in vertices(topology)):
+            raise ValueError("alphabet search topology must have no isolates")
+        self.topology = topology
+        self.config = config
+        self.alphabet = weights
+        self.rates, self.capacity = integer_rates(weights)
+        self.require_s = config.colour_count == 5 if require_s is None else require_s
+        self.master = z3.Solver()
+        self.master.set("random_seed", config.seed)
+        self.indices = tuple(z3.Int(f"rate_{i}") for i in range(topology.edge_count))
+        self.weights = tuple(
+            z3.Sum([z3.If(index == j, rate, 0) for j, rate in enumerate(self.rates)])
+            for index in self.indices
+        )
+        self._add_master_constraints()
+
+    @cached_property
+    def tables(self):
+        bins = one_bin(self.rates, self.capacity)
+        return packings(bins, 2), packings(bins, 3)
+
+    def _add_master_constraints(self):
+        two, three = self.tables
+        rows = defaultdict(list)
+        for profile in sorted(three):
+            rows[sum(profile)].append(profile)
+        for index in self.indices:
+            self.master.add(index >= 0, index < len(self.alphabet))
+        parallel = defaultdict(list)
+        for edge in self.topology.edges:
+            parallel[edge.left, edge.right].append(self.indices[edge.edge_id])
+        for copies in parallel.values():
+            self.master.add(*(a <= b for a, b in zip(copies, copies[1:])))
+
+        exact = []
+        overloaded = []
+        self.local_bin_offsets = {}
+        for side, vertex in vertices(self.topology):
+            incident = self.topology.incident_edges(side, vertex)
+            for edge in incident:
+                self.local_bin_offsets[side, vertex, edge] = len(self.local_bin_offsets)
+            counts = [z3.Sum([z3.If(self.indices[edge] == i, 1, 0) for edge in incident])
+                      if incident else z3.IntVal(0) for i in range(len(self.alphabet))]
+            matches = {profile: z3.And(*(count == value for count, value in zip(counts, profile)))
+                       for profile in rows[len(incident)]}
+            self.master.add(z3.Or(*matches.values()))
+            exact.extend(match for profile, match in matches.items() if profile not in two)
+            overloaded.extend(match for profile, match in matches.items()
+                              if block_load(profile, self.rates) > self.capacity)
+        self.master.add(z3.Or(*exact))
+        if self.require_s:
+            self.master.add(z3.Or(*overloaded))
+
+    def _candidate(self, model):
+        indices = tuple(model.eval(index).as_long() for index in self.indices)
+        local_bins = []
+        for side, vertex in vertices(self.topology):
+            incident = self.topology.incident_edges(side, vertex)
+            by_rate = [[edge for edge in incident if indices[edge] == i]
+                       for i in range(len(self.alphabet))]
+            profile = tuple(map(len, by_rate))
+            chosen = {}
+            for bin_number, bin_profile in enumerate(self.tables[1][profile]):
+                for copies, count in zip(by_rate, bin_profile):
+                    for edge in copies[:count]:
+                        chosen[edge] = bin_number
+                    del copies[:count]
+            local_bins.extend(chosen[edge] for edge in incident)
+        return Candidate(tuple(self.alphabet[i] for i in indices), tuple(local_bins))
+
+    def _self_check_local(self, candidate):
+        two, _ = self.tables
+        exact = []
+        for side, vertex in vertices(self.topology):
+            incident = self.topology.incident_edges(side, vertex)
+            weights = [candidate.weights[edge] for edge in incident]
+            loads = [0] * 3
+            for edge, weight in zip(incident, weights):
+                loads[candidate.local_bins[self.local_bin_offsets[side, vertex, edge]]] += weight
+            if max(loads) > 1:
+                return False, [], "local three-bin overload"
+            if tuple(weights.count(weight) for weight in self.alphabet) not in two:
+                exact.append(f"{side}{vertex}")
+        return bool(exact), exact, "every vertex is two-bin-packable" if not exact else ""
+
+    def block_clause(self, colouring):
+        groups = defaultdict(list)
+        for side, vertex in vertices(self.topology):
+            for edge in self.topology.incident_edges(side, vertex):
+                groups[side, vertex, colouring[edge]].append(edge)
+        subsets = {tuple(group) for group in groups.values() if len(group) > 1}
+        return z3.Or(*(z3.Sum([self.weights[edge] for edge in group]) > self.capacity
+                       for group in sorted(subsets)))
+
+    def _block_colouring(self, colouring):
+        self.master.add(self.block_clause(colouring))
+
+    def run(self, deadline=None):
+        if deadline is None:
+            deadline = time.monotonic() + self.config.topology_seconds
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return dict(status="UNKNOWN", reason="topology time limit during master construction")
+        self.config = replace(self.config, topology_seconds=remaining)
+        result = super().run().to_json()
+        if result["status"] == "UNSAT_TOPOLOGY":
+            result["reason"] = "exact alphabet master exhausted its constrained weight space"
+        if result["status"] != "SAT_WITNESS":
+            return result
+        witness = result.pop("witness")
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "witness.json"
+            path.write_text(json.dumps(witness))
+            command = [sys.executable, str(Path(__file__).with_name("verify_n3.py")), str(path)]
+            if self.config.colour_count != 5:
+                command.append("--allow-synthetic-colours")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return dict(result, status="UNKNOWN", reason="topology time limit before standalone verification")
+            try:
+                check = subprocess.run(command, capture_output=True, text=True, timeout=remaining)
+            except subprocess.TimeoutExpired:
+                return dict(result, status="UNKNOWN", reason="standalone verifier timed out")
+        if check.returncode == 2:
+            return dict(result, status="UNKNOWN", reason=check.stdout.strip())
+        if check.returncode or json.loads(check.stdout).get("valid_counterexample") is not True:
+            raise RuntimeError(f"standalone verifier rejected candidate: {check.stdout}{check.stderr}")
+        return dict(result, witness=witness, independent_verification=json.loads(check.stdout))
+
+
+def solve(topology, config, weights, require_s, deadline):
+    start = time.monotonic()
+    result = AlphabetSearch(topology, config, weights, require_s).run(
+        min(deadline, start + config.topology_seconds))
+    if result["status"] == "INTERNAL_ERROR":
+        raise RuntimeError(result["reason"])
+    columns = topology.right_count
+    return dict(result, matrix=[topology.multiplicities[i:i + columns]
+                                for i in range(0, len(topology.multiplicities), columns)],
+                elapsed_seconds=round(time.monotonic() - start, 6))
+
+
+def controls(config):
+    cases = [
+        ("3", "3/5", 2, None, "SAT_WITNESS"),
+        ("3", "3/5", 5, None, "UNSAT_TOPOLOGY"),
+        ("3", "3/5", 5, False, "UNSAT_TOPOLOGY"),
+        ("2,2,2;1,1,1", "9/12,6/12,4/12", 5, None, "UNSAT_TOPOLOGY"),
+        ("2,2,2;1,1,1", "9/12,6/12,4/12", 5, False, "UNSAT_TOPOLOGY"),
+    ]
+    results = [dict(solve(parse_matrix(matrix), replace(config, colour_count=colours),
+                          alphabet(raw), required, float("inf")),
+                    expected=expected, global_colours=colours,
+                    require_s_gt_1=colours == 5 if required is None else required)
+               for matrix, raw, colours, required, expected in cases]
+    return dict(passed=all(r["status"] == r["expected"] for r in results), results=results)
+
+
+def survey(args, config, weights, deadline):
+    generator = random.Random(args.seed)
+    shapes = [tuple(map(int, shape.split("x"))) for shape in args.shapes.split(",")]
+    buckets = []
+    selected = []
+    max_degree = 3 * (1 // min(weights))
+    for edge_count in args.edges:
+        for left, right in shapes:
+            pool = {}
+            attempts = 0
+            eligible = 0
+            for _ in range(args.pool):
+                if time.monotonic() >= deadline:
+                    break
+                topology = random_connected_topology(left, right, edge_count,
+                                                     args.max_multiplicity, generator)
+                attempts += 1
+                degrees = [len(topology.incident_edges(side, v)) for side, v in vertices(topology)]
+                if args.min_degree <= max(degrees) <= max_degree:
+                    eligible += 1
+                    pool[topology.multiplicities] = (sum(d >= args.min_degree for d in degrees),
+                                                     topology)
+            ranked = sorted(pool.values(), key=lambda item: (-item[0], item[1].multiplicities))
+            unique = {}
+            for score, topology in ranked:
+                unique.setdefault(canonical_key(topology), (score, topology))
+            bucket = dict(shape=f"{left}x{right}", edges=edge_count, sample_attempts=attempts,
+                          eligible_attempts=eligible, eligible_unique_labelled=len(pool),
+                          eligible_sample_isomorphism_classes=len(unique), selected=0)
+            for score, topology in list(unique.values())[:args.per_bucket]:
+                selected.append((score, topology))
+                bucket["selected"] += 1
+            buckets.append(bucket)
+    results = []
+    for score, topology in selected:
+        if time.monotonic() >= deadline:
+            break
+        results.append(dict(solve(topology, config, weights, args.require_s_gt_1, deadline),
+                            vertices_meeting_degree_threshold=score))
+        if results[-1]["status"] == "SAT_WITNESS":
+            break
+    return dict(topology_sampling_is_exhaustive=False, buckets=buckets,
+                selected=len(selected), unsearched=len(selected)-len(results), results=results)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", required=True, choices=("controls", "fixed", "survey"))
+    parser.add_argument("--alphabet", default="9/12,6/12,4/12")
+    parser.add_argument("--matrix")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--seed", type=int, default=20261209)
+    parser.add_argument("--require-s-gt-1", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--topology-seconds", type=float, default=5)
+    parser.add_argument("--total-seconds", type=float, default=100)
+    parser.add_argument("--solver-timeout-ms", type=int, default=5000)
+    parser.add_argument("--max-iterations", type=int, default=100000)
+    parser.add_argument("--shapes", default="2x3,2x4,3x3,3x4,4x4")
+    parser.add_argument("--edges", type=int, nargs="+", default=[12, 17, 22])
+    parser.add_argument("--min-degree", type=int, default=6)
+    parser.add_argument("--pool", type=int, default=80)
+    parser.add_argument("--per-bucket", type=int, default=1)
+    parser.add_argument("--max-multiplicity", type=int, default=9)
+    args = parser.parse_args()
+    if min(args.topology_seconds, args.total_seconds, args.solver_timeout_ms,
+           args.max_iterations, args.pool, args.per_bucket, args.max_multiplicity) <= 0:
+        parser.error("limits must be positive")
+    if args.mode == "fixed" and not args.matrix:
+        parser.error("--matrix is required in fixed mode")
+    config = SearchConfig(5, args.seed, args.solver_timeout_ms, args.topology_seconds,
+                          args.max_iterations, 0)
+    started = time.monotonic()
+    deadline = started + args.total_seconds
+    weights = alphabet(args.alphabet)
+    if args.mode == "controls":
+        payload = controls(config)
+    elif args.mode == "fixed":
+        payload = dict(results=[solve(parse_matrix(args.matrix), config, weights,
+                                      args.require_s_gt_1, deadline)])
+    else:
+        payload = survey(args, config, weights, deadline)
+    counts = Counter(result["status"] for result in payload["results"])
+    payload.update(mode=args.mode, seed=args.seed, alphabet=list(map(str, weights)),
+                   require_s_gt_1=args.require_s_gt_1, global_colours=5,
+                   z3_version=z3.get_version_string(), searched=len(payload["results"]),
+                   elapsed_seconds=round(time.monotonic() - started, 6),
+                   status_counts={s: counts[s] for s in ("SAT_WITNESS", "UNSAT_TOPOLOGY", "UNKNOWN")})
+    output = json.dumps(payload, indent=2, sort_keys=True)
+    if args.output:
+        with args.output.open("x") as file:
+            file.write(output + "\n")
+    else:
+        print(output)
+    return 0 if payload.get("passed", True) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

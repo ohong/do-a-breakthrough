@@ -653,10 +653,8 @@ def sampled_topologies(
     max_multiplicity: int,
 ) -> tuple[list[Topology], dict[str, object]]:
     generator = random.Random(seed)
-    # Ngo--Vu, Theorem 4.1 / Corollary 5.1, prove
-    # m(n, 2) <= ceil(3n/2).  At n=3 this is five, so a counterexample
-    # needing six colours must have at least three nonisolated vertices on
-    # each side.  Bipartition symmetry makes the same bound apply to L and R.
+    # Historical sampling scope. Ngo–Vu Corollaries 5.2–5.3 exclude
+    # both sides of size at most two, since r = max(r1, r2).
     buckets = [
         (left, right, edge_count)
         for left, right in ((3, 3), (3, 4), (4, 4))
@@ -770,8 +768,8 @@ def run_survey(args: argparse.Namespace, config: SearchConfig) -> dict[str, obje
             "searched_topologies": len(results),
             "weight_space_per_UNSAT_topology_is_exact": True,
             "safe_side_lower_bound": (
-                "at least 3 nonisolated vertices per side, from Ngo--Vu "
-                "m(3,2) <= 5 and bipartition symmetry"
+                "at least one side has 3 or more nonisolated vertices, from "
+                "Ngo–Vu m(3,2) <= 5 with r = max(r1, r2)"
             ),
         },
         "sampling": sampling,
