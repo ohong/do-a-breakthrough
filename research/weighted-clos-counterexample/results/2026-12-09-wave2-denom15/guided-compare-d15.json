@@ -1,0 +1,1874 @@
+{
+  "alphabets": {
+    "D15_3": {
+      "denominator": 15,
+      "numerators": [
+        11,
+        5,
+        4
+      ]
+    },
+    "D15_4": {
+      "denominator": 15,
+      "numerators": [
+        11,
+        8,
+        5,
+        4
+      ]
+    }
+  },
+  "budget_seconds": 57.0,
+  "elapsed_seconds": 51.812502,
+  "mode": "guided-compare",
+  "parameters": {
+    "colouring_samples": 8,
+    "max_iterations": 100,
+    "max_proposals": 100000,
+    "mode": "guided-compare",
+    "samples_per_shape": 3,
+    "seed": 20261209,
+    "solver_timeout_ms": 500,
+    "target": "denom15",
+    "topology_seconds": 3.0,
+    "total_seconds": 57.0
+  },
+  "results": [
+    {
+      "alphabet": "D15_3",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 1668,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 1668,
+        "distinct_candidates": 1669,
+        "elapsed_seconds": 1.413446,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 5369,
+        "rate_usage": {
+          "3": 1669
+        },
+        "sampled_slack": {
+          "11/15": 108,
+          "2/3": 92,
+          "4/15": 1468
+        },
+        "scores_with_common_empty_colour": 1668,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 5,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "1,2,2;2,2,3;3,2,2",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 1119
+        },
+        "completed_scores": 1119,
+        "distinct_candidates": 1119,
+        "elapsed_seconds": 1.434892,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 3334,
+        "rate_usage": {
+          "3": 1119
+        },
+        "sampled_slack": {
+          "11/15": 415,
+          "2/3": 447,
+          "4/15": 257
+        },
+        "scores_with_common_empty_colour": 1119,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_4",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 504
+        },
+        "completed_scores": 504,
+        "distinct_candidates": 504,
+        "elapsed_seconds": 1.413408,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1486,
+        "rate_usage": {
+          "3": 2,
+          "4": 502
+        },
+        "sampled_slack": {
+          "11/15": 13,
+          "2/3": 15,
+          "4/15": 464,
+          "7/15": 12
+        },
+        "scores_with_common_empty_colour": 504,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 5,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "1,2,2;2,2,3;3,2,2",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 314
+        },
+        "completed_scores": 314,
+        "distinct_candidates": 314,
+        "elapsed_seconds": 1.428283,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 999,
+        "rate_usage": {
+          "3": 10,
+          "4": 304
+        },
+        "sampled_slack": {
+          "11/15": 115,
+          "2/3": 143,
+          "4/15": 42,
+          "7/15": 14
+        },
+        "scores_with_common_empty_colour": 314,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_3",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 410,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 410,
+        "distinct_candidates": 411,
+        "elapsed_seconds": 1.413422,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1333,
+        "rate_usage": {
+          "3": 411
+        },
+        "sampled_slack": {
+          "11/15": 2,
+          "2/3": 5,
+          "4/15": 403
+        },
+        "scores_with_common_empty_colour": 410,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 0,
+      "phase": "comparison",
+      "run_order": [
+        "unguided",
+        "guided"
+      ],
+      "topology_id": "1,2,4;3,1,3;3,2,2",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 462
+        },
+        "completed_scores": 462,
+        "distinct_candidates": 462,
+        "elapsed_seconds": 1.44948,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1532,
+        "rate_usage": {
+          "3": 462
+        },
+        "sampled_slack": {
+          "11/15": 94,
+          "2/3": 239,
+          "4/15": 129
+        },
+        "scores_with_common_empty_colour": 462,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_4",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 345
+        },
+        "completed_scores": 345,
+        "distinct_candidates": 345,
+        "elapsed_seconds": 1.413325,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1226,
+        "rate_usage": {
+          "3": 19,
+          "4": 326
+        },
+        "sampled_slack": {
+          "11/15": 4,
+          "2/3": 10,
+          "4/15": 322,
+          "7/15": 9
+        },
+        "scores_with_common_empty_colour": 345,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 0,
+      "phase": "comparison",
+      "run_order": [
+        "unguided",
+        "guided"
+      ],
+      "topology_id": "1,2,4;3,1,3;3,2,2",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 468
+        },
+        "completed_scores": 468,
+        "distinct_candidates": 468,
+        "elapsed_seconds": 1.413795,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1760,
+        "rate_usage": {
+          "3": 52,
+          "4": 416
+        },
+        "sampled_slack": {
+          "11/15": 205,
+          "2/3": 146,
+          "4/15": 66,
+          "7/15": 51
+        },
+        "scores_with_common_empty_colour": 468,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_3",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 743,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 743,
+        "distinct_candidates": 744,
+        "elapsed_seconds": 1.416717,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 2664,
+        "rate_usage": {
+          "3": 744
+        },
+        "sampled_slack": {
+          "11/15": 56,
+          "2/3": 61,
+          "4/15": 626
+        },
+        "scores_with_common_empty_colour": 743,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        4,
+        4,
+        4,
+        11,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 4,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "0,2,2;2,2,2;2,2,2",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 1528
+        },
+        "completed_scores": 1528,
+        "distinct_candidates": 1528,
+        "elapsed_seconds": 1.413379,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 5179,
+        "rate_usage": {
+          "3": 1528
+        },
+        "sampled_slack": {
+          "11/15": 515,
+          "2/3": 732,
+          "4/15": 281
+        },
+        "scores_with_common_empty_colour": 1528,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_4",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 751
+        },
+        "completed_scores": 751,
+        "distinct_candidates": 751,
+        "elapsed_seconds": 1.414886,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 2058,
+        "rate_usage": {
+          "3": 16,
+          "4": 735
+        },
+        "sampled_slack": {
+          "11/15": 13,
+          "2/3": 32,
+          "4/15": 679,
+          "7/15": 27
+        },
+        "scores_with_common_empty_colour": 751,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        4,
+        4,
+        4,
+        11,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 4,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "0,2,2;2,2,2;2,2,2",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 510
+        },
+        "completed_scores": 510,
+        "distinct_candidates": 510,
+        "elapsed_seconds": 1.456999,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1455,
+        "rate_usage": {
+          "3": 22,
+          "4": 488
+        },
+        "sampled_slack": {
+          "11/15": 47,
+          "2/3": 288,
+          "4/15": 116,
+          "7/15": 59
+        },
+        "scores_with_common_empty_colour": 510,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_3",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 1057
+        },
+        "completed_scores": 1057,
+        "distinct_candidates": 1057,
+        "elapsed_seconds": 1.419274,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 3313,
+        "rate_usage": {
+          "3": 1057
+        },
+        "sampled_slack": {
+          "11/15": 45,
+          "2/3": 120,
+          "4/15": 892
+        },
+        "scores_with_common_empty_colour": 1057,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        11,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 0,
+      "phase": "comparison",
+      "run_order": [
+        "unguided",
+        "guided"
+      ],
+      "topology_id": "0,1,2,3;2,2,1,3;2,3,3,1",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 726,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 726,
+        "distinct_candidates": 727,
+        "elapsed_seconds": 1.429249,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 2336,
+        "rate_usage": {
+          "3": 727
+        },
+        "sampled_slack": {
+          "11/15": 213,
+          "2/3": 321,
+          "4/15": 192
+        },
+        "scores_with_common_empty_colour": 726,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_4",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 413,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 413,
+        "distinct_candidates": 414,
+        "elapsed_seconds": 1.421313,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1649,
+        "rate_usage": {
+          "3": 43,
+          "4": 371
+        },
+        "sampled_slack": {
+          "11/15": 6,
+          "2/3": 9,
+          "4/15": 392,
+          "7/15": 6
+        },
+        "scores_with_common_empty_colour": 413,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        11,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 0,
+      "phase": "comparison",
+      "run_order": [
+        "unguided",
+        "guided"
+      ],
+      "topology_id": "0,1,2,3;2,2,1,3;2,3,3,1",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 566
+        },
+        "completed_scores": 566,
+        "distinct_candidates": 566,
+        "elapsed_seconds": 1.427556,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1996,
+        "rate_usage": {
+          "3": 79,
+          "4": 487
+        },
+        "sampled_slack": {
+          "11/15": 112,
+          "2/3": 197,
+          "4/15": 97,
+          "7/15": 160
+        },
+        "scores_with_common_empty_colour": 566,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_3",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 913
+        },
+        "completed_scores": 913,
+        "distinct_candidates": 913,
+        "elapsed_seconds": 1.413336,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 2720,
+        "rate_usage": {
+          "3": 913
+        },
+        "sampled_slack": {
+          "11/15": 42,
+          "2/3": 31,
+          "4/15": 840
+        },
+        "scores_with_common_empty_colour": 913,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 0,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "0,2,2,3;1,2,2,2;2,1,2,2",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 636,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 636,
+        "distinct_candidates": 637,
+        "elapsed_seconds": 1.418595,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1876,
+        "rate_usage": {
+          "3": 637
+        },
+        "sampled_slack": {
+          "11/15": 317,
+          "2/3": 252,
+          "4/15": 67
+        },
+        "scores_with_common_empty_colour": 636,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_4",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 523
+        },
+        "completed_scores": 523,
+        "distinct_candidates": 523,
+        "elapsed_seconds": 1.417341,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1609,
+        "rate_usage": {
+          "3": 20,
+          "4": 503
+        },
+        "sampled_slack": {
+          "11/15": 16,
+          "2/3": 10,
+          "4/15": 492,
+          "7/15": 5
+        },
+        "scores_with_common_empty_colour": 523,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 0,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "0,2,2,3;1,2,2,2;2,1,2,2",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 740,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 740,
+        "distinct_candidates": 741,
+        "elapsed_seconds": 1.438319,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 2145,
+        "rate_usage": {
+          "3": 34,
+          "4": 707
+        },
+        "sampled_slack": {
+          "11/15": 376,
+          "2/3": 279,
+          "4/15": 46,
+          "7/15": 39
+        },
+        "scores_with_common_empty_colour": 740,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_3",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 1447
+        },
+        "completed_scores": 1447,
+        "distinct_candidates": 1447,
+        "elapsed_seconds": 1.4241,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 4269,
+        "rate_usage": {
+          "3": 1447
+        },
+        "sampled_slack": {
+          "11/15": 67,
+          "2/3": 62,
+          "4/15": 1318
+        },
+        "scores_with_common_empty_colour": 1447,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 0,
+      "phase": "comparison",
+      "run_order": [
+        "unguided",
+        "guided"
+      ],
+      "topology_id": "1,1,1,4;1,2,2,1;2,2,3,1",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 1074
+        },
+        "completed_scores": 1074,
+        "distinct_candidates": 1074,
+        "elapsed_seconds": 1.418201,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 2910,
+        "rate_usage": {
+          "3": 1074
+        },
+        "sampled_slack": {
+          "11/15": 413,
+          "2/3": 392,
+          "4/15": 269
+        },
+        "scores_with_common_empty_colour": 1074,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_4",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 910,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 910,
+        "distinct_candidates": 911,
+        "elapsed_seconds": 1.426337,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 2821,
+        "rate_usage": {
+          "3": 107,
+          "4": 804
+        },
+        "sampled_slack": {
+          "11/15": 23,
+          "2/3": 14,
+          "4/15": 863,
+          "7/15": 10
+        },
+        "scores_with_common_empty_colour": 910,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 0,
+      "phase": "comparison",
+      "run_order": [
+        "unguided",
+        "guided"
+      ],
+      "topology_id": "1,1,1,4;1,2,2,1;2,2,3,1",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 2021
+        },
+        "completed_scores": 2021,
+        "distinct_candidates": 2021,
+        "elapsed_seconds": 1.413287,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 5990,
+        "rate_usage": {
+          "3": 72,
+          "4": 1949
+        },
+        "sampled_slack": {
+          "11/15": 746,
+          "2/3": 683,
+          "4/15": 329,
+          "7/15": 263
+        },
+        "scores_with_common_empty_colour": 2021,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_3",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 699
+        },
+        "completed_scores": 699,
+        "distinct_candidates": 699,
+        "elapsed_seconds": 1.425264,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 1928,
+        "rate_usage": {
+          "3": 699
+        },
+        "sampled_slack": {
+          "11/15": 27,
+          "2/3": 29,
+          "4/15": 643
+        },
+        "scores_with_common_empty_colour": 699,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        4,
+        4,
+        4,
+        11,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 4,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "0,1,1,2;1,0,1,4;1,3,2,1;2,2,2,1",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 858
+        },
+        "completed_scores": 858,
+        "distinct_candidates": 858,
+        "elapsed_seconds": 1.487097,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 2427,
+        "rate_usage": {
+          "3": 858
+        },
+        "sampled_slack": {
+          "11/15": 355,
+          "2/3": 315,
+          "4/15": 188
+        },
+        "scores_with_common_empty_colour": 858,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_4",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 1482,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 1482,
+        "distinct_candidates": 1483,
+        "elapsed_seconds": 1.413337,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 4076,
+        "rate_usage": {
+          "3": 57,
+          "4": 1426
+        },
+        "sampled_slack": {
+          "11/15": 41,
+          "2/3": 25,
+          "4/15": 1386,
+          "7/15": 30
+        },
+        "scores_with_common_empty_colour": 1482,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        4,
+        4,
+        4,
+        11,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 4,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "0,1,1,2;1,0,1,4;1,3,2,1;2,2,2,1",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 2256,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 2256,
+        "distinct_candidates": 2257,
+        "elapsed_seconds": 1.413289,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 6266,
+        "rate_usage": {
+          "3": 62,
+          "4": 2195
+        },
+        "sampled_slack": {
+          "11/15": 680,
+          "2/3": 676,
+          "4/15": 483,
+          "7/15": 417
+        },
+        "scores_with_common_empty_colour": 2256,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_3",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 4291,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 4291,
+        "distinct_candidates": 4292,
+        "elapsed_seconds": 1.415758,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 12555,
+        "rate_usage": {
+          "3": 4292
+        },
+        "sampled_slack": {
+          "11/15": 164,
+          "2/3": 715,
+          "4/15": 3412
+        },
+        "scores_with_common_empty_colour": 4291,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 1,
+      "phase": "comparison",
+      "run_order": [
+        "unguided",
+        "guided"
+      ],
+      "topology_id": "0,0,0,1;1,2,3,1;1,3,2,1;2,2,2,0",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 3475
+        },
+        "completed_scores": 3475,
+        "distinct_candidates": 3475,
+        "elapsed_seconds": 1.413253,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 9937,
+        "rate_usage": {
+          "3": 3475
+        },
+        "sampled_slack": {
+          "11/15": 1197,
+          "2/3": 1427,
+          "4/15": 851
+        },
+        "scores_with_common_empty_colour": 3475,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_4",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 3211
+        },
+        "completed_scores": 3211,
+        "distinct_candidates": 3211,
+        "elapsed_seconds": 1.416869,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 9288,
+        "rate_usage": {
+          "3": 102,
+          "4": 3109
+        },
+        "sampled_slack": {
+          "11/15": 72,
+          "2/3": 82,
+          "4/15": 2924,
+          "7/15": 133
+        },
+        "scores_with_common_empty_colour": 3211,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        11,
+        5,
+        5,
+        5,
+        4,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 1,
+      "phase": "comparison",
+      "run_order": [
+        "unguided",
+        "guided"
+      ],
+      "topology_id": "0,0,0,1;1,2,3,1;1,3,2,1;2,2,2,0",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 3237
+        },
+        "completed_scores": 3237,
+        "distinct_candidates": 3237,
+        "elapsed_seconds": 1.41345,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 9474,
+        "rate_usage": {
+          "3": 51,
+          "4": 3186
+        },
+        "sampled_slack": {
+          "11/15": 1281,
+          "2/3": 1094,
+          "4/15": 390,
+          "7/15": 472
+        },
+        "scores_with_common_empty_colour": 3237,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_3",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 2121
+        },
+        "completed_scores": 2121,
+        "distinct_candidates": 2121,
+        "elapsed_seconds": 1.413305,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 5786,
+        "rate_usage": {
+          "3": 2121
+        },
+        "sampled_slack": {
+          "11/15": 80,
+          "2/3": 99,
+          "4/15": 1942
+        },
+        "scores_with_common_empty_colour": 2121,
+        "unknown_reasons": {},
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        4,
+        4,
+        4,
+        11,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 4,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "0,0,2,2;0,1,2,3;2,2,1,1;2,2,3,0",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 1292
+        },
+        "completed_scores": 1292,
+        "distinct_candidates": 1292,
+        "elapsed_seconds": 1.413413,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 3570,
+        "rate_usage": {
+          "3": 1292
+        },
+        "sampled_slack": {
+          "11/15": 400,
+          "2/3": 565,
+          "4/15": 327
+        },
+        "scores_with_common_empty_colour": 1292,
+        "unknown_reasons": {},
+        "witnesses": []
+      }
+    },
+    {
+      "alphabet": "D15_4",
+      "guided": {
+        "arm": "guided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 1926,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 1926,
+        "distinct_candidates": 1927,
+        "elapsed_seconds": 1.413789,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 5338,
+        "rate_usage": {
+          "3": 37,
+          "4": 1890
+        },
+        "sampled_slack": {
+          "11/15": 43,
+          "2/3": 58,
+          "4/15": 1777,
+          "7/15": 48
+        },
+        "scores_with_common_empty_colour": 1926,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      },
+      "incomplete_due_to_total_budget": false,
+      "initial_rates": [
+        4,
+        4,
+        4,
+        4,
+        11,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "omitted_edge": 4,
+      "phase": "comparison",
+      "run_order": [
+        "guided",
+        "unguided"
+      ],
+      "topology_id": "0,0,2,2;0,1,2,3;2,2,1,1;2,2,3,0",
+      "unguided": {
+        "arm": "unguided",
+        "arm_limit_detail": "total time limit",
+        "arm_stop_reason": "arm_time_limit",
+        "candidate_statuses": {
+          "HEURISTIC_COLOURABLE": 3799,
+          "UNKNOWN": 1
+        },
+        "completed_scores": 3799,
+        "distinct_candidates": 3800,
+        "elapsed_seconds": 1.413272,
+        "empty_samples": 0,
+        "min_slack": "4/15",
+        "nominal_seconds": 1.4132254333470484,
+        "oracle_calls": 1,
+        "oracle_statuses": {
+          "HEURISTIC_COLOURABLE": 1
+        },
+        "proposals": 10836,
+        "rate_usage": {
+          "3": 34,
+          "4": 3766
+        },
+        "sampled_slack": {
+          "11/15": 920,
+          "2/3": 1344,
+          "4/15": 678,
+          "7/15": 857
+        },
+        "scores_with_common_empty_colour": 3799,
+        "unknown_reasons": {
+          "total time limit": 1
+        },
+        "witnesses": []
+      }
+    }
+  ],
+  "seconds_per_slot": 1.4132254333470484,
+  "seed": 20261209,
+  "target": "denom15",
+  "topologies": [
+    {
+      "delta": 7,
+      "edges": 19,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "1,2,2;2,2,3;3,2,2"
+    },
+    {
+      "delta": 9,
+      "edges": 21,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "1,2,4;3,1,3;3,2,2"
+    },
+    {
+      "delta": 6,
+      "edges": 16,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,2,2;2,2,2;2,2,2"
+    },
+    {
+      "delta": 9,
+      "edges": 23,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,1,2,3;2,2,1,3;2,3,3,1"
+    },
+    {
+      "delta": 7,
+      "edges": 21,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,2,2,3;1,2,2,2;2,1,2,2"
+    },
+    {
+      "delta": 8,
+      "edges": 21,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "1,1,1,4;1,2,2,1;2,2,3,1"
+    },
+    {
+      "delta": 8,
+      "edges": 24,
+      "observed_overloaded_vertices": 5,
+      "stratum": "ranked-sample",
+      "topology_id": "0,1,1,2;1,0,1,4;1,3,2,1;2,2,2,1"
+    },
+    {
+      "delta": 7,
+      "edges": 21,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,0,0,1;1,2,3,1;1,3,2,1;2,2,2,0"
+    },
+    {
+      "delta": 8,
+      "edges": 23,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,0,2,2;0,1,2,3;2,2,1,1;2,2,3,0"
+    }
+  ],
+  "z3_version": "5.4.1"
+}
