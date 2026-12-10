@@ -39,3 +39,8 @@ cd szymanski-conjecture
 results=results/2026-07-23-exact-routing
 python3 code/independent_verify.py certificates "$results" --output "$work/certificates.json"
 cmp "$results/audit-certificate-verification.json" "$work/certificates.json"
+
+d_plus_two=results/2026-12-09-d-plus-two
+(cd "$d_plus_two" && shasum -a 256 -c manifest.sha256)
+python3 -B code/audit_d_plus_two.py "$d_plus_two"
+python3 -B -m unittest discover -s code -p 'test_d_plus_two.py' -v

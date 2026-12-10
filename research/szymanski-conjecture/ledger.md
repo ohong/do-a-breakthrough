@@ -72,11 +72,9 @@ primary-source requirement.
 - `frontier`: the next possible slack obstruction is \(\Delta=8\). The active-
   coordinate proof for \(\Delta\le6\) would require the false strong Q4
   statement if extended mechanically, so a new idea is needed.
-- `blocked`: the first uncovered single-cycle case, a single
-  \((d+2)\)-cycle. The paired-branch construction needs a prescribed
-  terminal-avoiding path plus \(d-1\) disjoint terminal branches; the ordinary
-  fan lemma does not provide this, and contracting the prescribed path does
-  not preserve the needed connectivity. A simpler one-bridge split is
-  refuted by the explicit \(Q_3\) order in `notes/d-plus-two-probe.md`.
+- `argument written, finite cases independently verified`: the single
+  \(d+2\)-cycle class. See `notes/d-plus-two-theorem.md` for the proof,
+  preserved Q3 prescribed-pair obstruction, and certificate map.
+  Novelty status is `no-prior-art-checked`. Expert review is pending.
 
 No entry in this ledger proves or disproves Szymanski’s Conjecture.
