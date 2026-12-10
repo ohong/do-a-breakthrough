@@ -264,8 +264,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--require-all-shortest", action="store_true")
     args = parser.parse_args()
-    report = audit(json.loads(args.input.read_text()))
+    try:
+        report = audit(json.loads(args.input.read_text()))
+        if args.require_all_shortest and report["unrestricted_witnesses"] != 0:
+            raise ValueError(
+                f"expected zero unrestricted witnesses, found {report['unrestricted_witnesses']}"
+            )
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
     rendered = json.dumps(report, indent=2, sort_keys=True)
     args.output.write_text(rendered + "\n")
     print(rendered)
