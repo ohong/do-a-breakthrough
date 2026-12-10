@@ -343,8 +343,9 @@ class Wave2Tests(unittest.TestCase):
 
     def test_rescreen_certificates(self):
         catalog = json.loads((CATALOG / "wave1-families-rescreen.json").read_text())
-        original = json.loads(WAVE1.read_text())["survivor_families"]
-        self.assertEqual(json.loads(json.dumps(rescreen_families(original))), catalog)
+        wave1 = json.loads(WAVE1.read_text())
+        original = wave1["survivor_families"]
+        self.assertEqual(json.loads(json.dumps(rescreen_families(wave1))), catalog)
         self.assertEqual(expand_profile(iter((1, 2)), iter((3, 2))), (3, 2, 2))
         self.assertEqual(len(original), 88)
         self.assertEqual(len(catalog["families"]), len(original))
