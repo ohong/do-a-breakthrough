@@ -35,6 +35,13 @@ for expected, name in entries:
 print(f"Weighted Clos experiment checksums: {len(names)}/{len(names)} OK")
 PYTHON
 
+python3 weighted-clos-counterexample/code/search_n3_guided.py --mode controls --output "$work/guided-controls.json"
+python3 -m unittest discover -s weighted-clos-counterexample/code -p 'test_search_n3_guided.py' -v
+(
+    cd weighted-clos-counterexample/results/2026-12-09-wave2-denom15
+    shasum -a 256 -c manifest.sha256
+)
+
 cd szymanski-conjecture
 results=results/2026-07-23-exact-routing
 python3 code/independent_verify.py certificates "$results" --output "$work/certificates.json"

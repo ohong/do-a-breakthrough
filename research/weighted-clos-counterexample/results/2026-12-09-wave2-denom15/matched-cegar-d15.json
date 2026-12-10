@@ -1,0 +1,2068 @@
+{
+  "alphabets": {
+    "D15_3": {
+      "denominator": 15,
+      "numerators": [
+        11,
+        5,
+        4
+      ]
+    },
+    "D15_4": {
+      "denominator": 15,
+      "numerators": [
+        11,
+        8,
+        5,
+        4
+      ]
+    }
+  },
+  "budget_seconds": 42.0,
+  "elapsed_seconds": 38.897032,
+  "mode": "matched-cegar",
+  "parameters": {
+    "colouring_samples": 8,
+    "max_iterations": 100,
+    "max_proposals": 10000,
+    "mode": "matched-cegar",
+    "samples_per_shape": 3,
+    "seed": 20261209,
+    "solver_timeout_ms": 500,
+    "target": "denom15",
+    "topology_seconds": 3.0,
+    "total_seconds": 42.0
+  },
+  "results": [
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.645514,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          4
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;1,1,4"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.669719,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          4
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;1,1,4"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 5,
+      "elapsed_seconds": 0.695402,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;1,2,3"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.626977,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;1,2,3"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.65582,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          3,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;1,3,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.695969,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          3,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;1,3,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 5,
+      "elapsed_seconds": 0.65131,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          4,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;1,4,1"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 0,
+      "elapsed_seconds": 0.650693,
+      "iterations": 1,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          4,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "colour checker: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;1,4,1"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.069825,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,0,1;2,2,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.638038,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;2,2,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.625177,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          2,
+          3,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;2,3,1"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.632404,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          2,
+          3,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,1;2,3,1"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 5,
+      "elapsed_seconds": 0.796718,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          1,
+          1,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,2;1,1,3"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.660273,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          1,
+          1,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,2;1,1,3"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.699534,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,3;1,1,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.623492,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,3;1,1,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.65608,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,4;1,1,1"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.694634,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,0,4;1,1,1"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.749022,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          4
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "colour checker: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,1,0;1,1,4"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.632359,
+      "iterations": 1,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          4
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,1,0;1,1,4"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.536573,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,0;1,2,3"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.378316,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,0;1,2,3"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.230845,
+      "iterations": 1,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          1,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,0;2,1,3"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.498549,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          1,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,0;2,1,3"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.375819,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,0;2,2,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 5,
+      "elapsed_seconds": 0.557488,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,0;2,2,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.264879,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          3,
+          1,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,0;3,1,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 5,
+      "elapsed_seconds": 0.64094,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          3,
+          1,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,1,0;3,1,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.261145,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          4,
+          1,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,0;4,1,1"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.264184,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          4,
+          1,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,0;4,1,1"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.25692,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          4
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,1;1,0,4"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 5,
+      "elapsed_seconds": 0.617371,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          4
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,1,1;1,0,4"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.377987,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          0,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,1;0,1,2;1,0,3"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.641342,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          0,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,1;0,1,2;1,0,3"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.621311,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,2;0,0,2;1,1,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.663239,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,2;0,0,2;1,1,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 5,
+      "elapsed_seconds": 0.450415,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,2;0,0,3;1,1,1"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.326106,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,2;0,0,3;1,1,1"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.241785,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,2;0,1,1;1,0,3"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 5,
+      "elapsed_seconds": 0.391207,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          3
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,2;0,1,1;1,0,3"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.391219,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          0,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,2;0,1,2;1,0,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.370003,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          0,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,2;0,1,2;1,0,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.378545,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,3;0,1,1;1,0,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.397929,
+      "iterations": 3,
+      "matrix": [
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,3;0,1,1;1,0,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 5,
+      "elapsed_seconds": 0.514982,
+      "iterations": 5,
+      "matrix": [
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,4;0,1,1;1,0,1"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 4,
+      "elapsed_seconds": 0.545439,
+      "iterations": 4,
+      "matrix": [
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,4;0,1,1;1,0,1"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 3,
+      "elapsed_seconds": 0.637876,
+      "iterations": 3,
+      "matrix": [
+        [
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          3
+        ],
+        [
+          3,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "1,2,2;2,2,3;3,2,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.619513,
+      "iterations": 1,
+      "matrix": [
+        [
+          1,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          3
+        ],
+        [
+          3,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "1,2,2;2,2,3;3,2,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.780443,
+      "iterations": 2,
+      "matrix": [
+        [
+          1,
+          2,
+          4
+        ],
+        [
+          3,
+          1,
+          3
+        ],
+        [
+          3,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "colour checker: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "1,2,4;3,1,3;3,2,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.621199,
+      "iterations": 2,
+      "matrix": [
+        [
+          1,
+          2,
+          4
+        ],
+        [
+          3,
+          1,
+          3
+        ],
+        [
+          3,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "1,2,4;3,1,3;3,2,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.61981,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,2,2;2,2,2;2,2,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.634665,
+      "iterations": 1,
+      "matrix": [
+        [
+          0,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "topology time limit",
+      "status": "UNKNOWN",
+      "topology_id": "0,2,2;2,2,2;2,2,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.62137,
+      "iterations": 1,
+      "matrix": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          2,
+          2,
+          1,
+          3
+        ],
+        [
+          2,
+          3,
+          3,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,1,2,3;2,2,1,3;2,3,3,1"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 0,
+      "elapsed_seconds": 0.840019,
+      "iterations": 1,
+      "matrix": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          2,
+          2,
+          1,
+          3
+        ],
+        [
+          2,
+          3,
+          3,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "colour checker: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "0,1,2,3;2,2,1,3;2,3,3,1"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 0,
+      "elapsed_seconds": 0.736921,
+      "iterations": 1,
+      "matrix": [
+        [
+          0,
+          2,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          1,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "colour checker: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "0,2,2,3;1,2,2,2;2,1,2,2"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.652552,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          2,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          1,
+          2,
+          2
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "colour checker: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "0,2,2,3;1,2,2,2;2,1,2,2"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.6451,
+      "iterations": 1,
+      "matrix": [
+        [
+          1,
+          1,
+          1,
+          4
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          3,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "1,1,1,4;1,2,2,1;2,2,3,1"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 0,
+      "elapsed_seconds": 0.777076,
+      "iterations": 1,
+      "matrix": [
+        [
+          1,
+          1,
+          1,
+          4
+        ],
+        [
+          1,
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          3,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "colour checker: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "1,1,1,4;1,2,2,1;2,2,3,1"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.64257,
+      "iterations": 1,
+      "matrix": [
+        [
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          0,
+          1,
+          4
+        ],
+        [
+          1,
+          3,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,1,1,2;1,0,1,4;1,3,2,1;2,2,2,1"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 0,
+      "elapsed_seconds": 0.63644,
+      "iterations": 0,
+      "matrix": [
+        [
+          0,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          0,
+          1,
+          4
+        ],
+        [
+          1,
+          3,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          1
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "0,1,1,2;1,0,1,4;1,3,2,1;2,2,2,1"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 1,
+      "elapsed_seconds": 0.634746,
+      "iterations": 1,
+      "matrix": [
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          1
+        ],
+        [
+          1,
+          3,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,0,1;1,2,3,1;1,3,2,1;2,2,2,0"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 0,
+      "elapsed_seconds": 0.675019,
+      "iterations": 0,
+      "matrix": [
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          1
+        ],
+        [
+          1,
+          3,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          0
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,0,1;1,2,3,1;1,3,2,1;2,2,2,0"
+    },
+    {
+      "alphabet": "D15_3",
+      "blocked_colourings": 2,
+      "elapsed_seconds": 0.66404,
+      "iterations": 2,
+      "matrix": [
+        [
+          0,
+          0,
+          2,
+          2
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          2,
+          2,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          3,
+          0
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: canceled",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,2,2;0,1,2,3;2,2,1,1;2,2,3,0"
+    },
+    {
+      "alphabet": "D15_4",
+      "blocked_colourings": 0,
+      "elapsed_seconds": 0.666326,
+      "iterations": 0,
+      "matrix": [
+        [
+          0,
+          0,
+          2,
+          2
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          2,
+          2,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          3,
+          0
+        ]
+      ],
+      "phase": "cegar",
+      "reason": "master solver: timeout",
+      "status": "UNKNOWN",
+      "topology_id": "0,0,2,2;0,1,2,3;2,2,1,1;2,2,3,0"
+    }
+  ],
+  "seconds_per_slot": 0.6180090247327462,
+  "seed": 20261209,
+  "target": "denom15",
+  "topologies": [
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,0,1;1,1,4"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,0,1;1,2,3"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,0,1;1,3,2"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,0,1;1,4,1"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,0,1;2,2,2"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,0,1;2,3,1"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,0,2;1,1,3"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,0,3;1,1,2"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,0,4;1,1,1"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,1,0;1,1,4"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,1,0;1,2,3"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,1,0;2,1,3"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,1,0;2,2,2"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,1,0;3,1,2"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,1,0;4,1,1"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,1,1;1,0,4"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,1;0,1,2;1,0,3"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,2;0,0,2;1,1,2"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,2;0,0,3;1,1,1"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,2;0,1,1;1,0,3"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,2;0,1,2;1,0,2"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,3;0,1,1;1,0,2"
+    },
+    {
+      "delta": 6,
+      "edges": 8,
+      "observed_overloaded_vertices": null,
+      "stratum": "exhaustive-3x3-8",
+      "topology_id": "0,0,4;0,1,1;1,0,1"
+    },
+    {
+      "delta": 7,
+      "edges": 19,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "1,2,2;2,2,3;3,2,2"
+    },
+    {
+      "delta": 9,
+      "edges": 21,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "1,2,4;3,1,3;3,2,2"
+    },
+    {
+      "delta": 6,
+      "edges": 16,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,2,2;2,2,2;2,2,2"
+    },
+    {
+      "delta": 9,
+      "edges": 23,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,1,2,3;2,2,1,3;2,3,3,1"
+    },
+    {
+      "delta": 7,
+      "edges": 21,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,2,2,3;1,2,2,2;2,1,2,2"
+    },
+    {
+      "delta": 8,
+      "edges": 21,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "1,1,1,4;1,2,2,1;2,2,3,1"
+    },
+    {
+      "delta": 8,
+      "edges": 24,
+      "observed_overloaded_vertices": 5,
+      "stratum": "ranked-sample",
+      "topology_id": "0,1,1,2;1,0,1,4;1,3,2,1;2,2,2,1"
+    },
+    {
+      "delta": 7,
+      "edges": 21,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,0,0,1;1,2,3,1;1,3,2,1;2,2,2,0"
+    },
+    {
+      "delta": 8,
+      "edges": 23,
+      "observed_overloaded_vertices": 4,
+      "stratum": "ranked-sample",
+      "topology_id": "0,0,2,2;0,1,2,3;2,2,1,1;2,2,3,0"
+    }
+  ],
+  "z3_version": "5.4.1"
+}
