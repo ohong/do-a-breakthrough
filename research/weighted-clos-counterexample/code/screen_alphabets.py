@@ -6,6 +6,7 @@ from collections import defaultdict
 from fractions import Fraction
 from itertools import combinations, combinations_with_replacement
 from math import inf, lcm
+from pathlib import Path
 import time
 
 
@@ -93,6 +94,7 @@ def packings(bins, size, *, deadline=inf):
         raise ValueError("bin count must be a nonnegative integer")
     if size == 0:
         dimension = len(next(iter(bins), ()))
+        check_deadline(deadline)
         return {(0,) * dimension: ()}
     result = {}
     for packing in combinations_with_replacement(bins, size):
@@ -100,6 +102,7 @@ def packings(bins, size, *, deadline=inf):
         counts = tuple(map(sum, zip(*packing)))
         if counts not in result:
             result[counts] = packing
+    check_deadline(deadline)
     return result
 
 
@@ -122,11 +125,25 @@ def block_load(counts, rates):
     return load
 
 
+def expand_profile(profile, rates):
+    profile = tuple(profile)
+    rates = tuple(rates)
+    if len(profile) != len(rates):
+        raise ValueError("profile and rates must have the same length")
+    return tuple(rate for rate, count in zip(rates, profile) for _ in range(count))
+
+
+def three_bin_profiles(bins):
+    bins = tuple(bins)
+    pairs = {tuple(map(sum, zip(a, b))) for a, b in combinations_with_replacement(bins, 2)}
+    return {tuple(map(sum, zip(pair, b))) for pair in pairs for b in bins}
+
+
 def screen(weights):
     weights = normalize_alphabet(weights)
     rates, capacity = integer_rates(weights)
     bins = one_bin(rates, capacity)
-    loads = {p: block_load(p, rates) for p in packings(bins, 3)}
+    loads = {p: sum(expand_profile(p, rates)[::5]) for p in three_bin_profiles(bins)}
     maximum = max(loads.values())
     minimum_degree = min((sum(p) for p, s in loads.items() if s > capacity), default=None)
     light = [weight for weight in weights if weight <= Fraction(1, 2)]
@@ -170,33 +187,207 @@ def controls():
     return dict(passed=passed, controls=reports)
 
 
-def scan(limit):
+def grid_alphabets(limit, size):
     seen = set()
+    for denominator in range(size, limit + 1):
+        for numerators in combinations(range(denominator, 0, -1), size):
+            weights = tuple(Fraction(n, denominator) for n in numerators)
+            if weights not in seen and weights[-1] <= Fraction(1, 2) < weights[0]:
+                seen.add(weights)
+                yield weights
+
+
+def scan(limit, size=3):
+    if type(size) is not int or size < 2:
+        raise ValueError("alphabet size must be an integer of at least two")
     groups = defaultdict(list)
     counts = defaultdict(int)
-    for denominator in range(3, limit + 1):
-        for numerators in combinations(range(denominator, 0, -1), 3):
-            weights = tuple(Fraction(n, denominator) for n in numerators)
-            if weights in seen or not weights[-1] <= Fraction(1, 2) < weights[0]:
-                continue
-            seen.add(weights)
-            bins, report = screen(weights)
-            counts[report["classification"]] += 1
-            if report["classification"] == "SURVIVES":
-                groups[bins].append(report["alphabet"])
-    return dict(max_common_denominator=limit, alphabets=len(seen), counts=dict(counts),
+    for weights in grid_alphabets(limit, size):
+        bins, report = screen(weights)
+        counts[report["classification"]] += 1
+        if report["classification"] == "SURVIVES":
+            groups[bins].append(report["alphabet"])
+    return dict(max_common_denominator=limit, alphabets=sum(counts.values()), counts=dict(counts),
                 survivor_families=[dict(one_bin=bins, alphabets=groups[bins])
                                    for bins in sorted(groups)])
 
 
+def certify_split_greedy(weights):
+    """Bound blocked colours over every local state allowed by split-and-greedy."""
+    rates, capacity = integer_rates(weights)
+    profiles = three_bin_profiles(one_bin(rates, capacity))
+    intact = {}
+    for profile in sorted(profiles):
+        edges = expand_profile(profile, rates)
+        if sum(edges[::4]) > capacity:
+            intact[profile] = edges
+
+    bounds = {}
+    for index, rejected in enumerate(rates):
+        saturating = [
+            edges for profile, edges in intact.items()
+            if profile[index] and sum(profile[:index + 1]) >= 6
+        ]
+        if not saturating:
+            continue
+        threshold = capacity - rejected + 1
+        saturated_bound = max(saturated_blocks(edges, rejected, capacity) for edges in saturating)
+        opposite_bound = max(3, max((sum(edges) - rejected) // threshold for edges in intact.values()))
+        bounds[str(rejected)] = {"saturated": saturated_bound, "opposite": opposite_bound}
+
+    return dict(rates=rates, capacity=capacity,
+                intact_profiles=[p for p, edges in intact.items() if len(edges) >= 6],
+                possible_rejected_weights=[int(rate) for rate in bounds], bounds=bounds,
+                certified=all(b["saturated"] + b["opposite"] <= 4 for b in bounds.values()))
+
+
+def saturated_blocks(edges, rejected, capacity):
+    remaining = list(edges)
+    remaining.remove(rejected)
+    eligible = tuple(rate for rate in remaining if rate >= rejected)
+    states = set()
+    for anchors in set(combinations(eligible, 5)):
+        extras = remaining.copy()
+        for rate in anchors:
+            extras.remove(rate)
+        loads = {tuple(sorted(anchors))}
+        for rate in extras:
+            # An extra edge may be pending. The colour loads determine all future moves.
+            loads |= {
+                tuple(sorted(load[:i] + (load[i] + rate,) + load[i + 1:]))
+                for load in loads for i in range(5) if load[i] + rate <= capacity
+            }
+        states.update(loads)
+    return max(sum(load + rejected > capacity for load in state) for state in states)
+
+
+def divisible_family_index(limit, size):
+    index = {}
+    for weights in grid_alphabets(limit, size):
+        light = [weight for weight in weights if 2 * weight <= 1]
+        if all((a / b).denominator == 1 for a, b in zip(light, light[1:])):
+            index.setdefault(one_bin(*integer_rates(weights)), list(map(str, weights)))
+    return index
+
+
+WAVE2_TARGETS = {
+    "G2": "9/12,7/12,6/12,4/12",
+    "F1": CONTROLS["F1"],
+    "unit_42": "1,1/2,1/3",
+    "unit_7": "1,4/11,3/11",
+    "unit_4": "1,1/3,4/15",
+    "unit_10": "1,5/12,1/4",
+    "degree6_three": "11/15,5/15,4/15",
+    "degree6_four": "11/15,8/15,5/15,4/15",
+    "degree11_three": CONTROLS["F2"],
+    "degree11_four": "13/16,9/16,7/16,3/16",
+    "block5_four14": "10/14,7/14,5/14,3/14",
+    "block5_four10": "7/10,5/10,4/10,3/10",
+}
+
+
+def wave2_controls():
+    indices = {size: divisible_family_index(16, size) for size in (3, 4)}
+    reports = {}
+    for name, raw in WAVE2_TARGETS.items():
+        weights = alphabet(raw)
+        bins, report = screen(weights)
+        reports[name] = dict(screen=report, split=certify_split_greedy(weights),
+                             divisible_equivalent=indices[len(weights)].get(bins))
+    split = {"G2", "F1", "unit_42", "unit_7", "unit_4", "unit_10"}
+    block = {"block5_four14", "block5_four10"}
+    degrees = {"degree6_three": 6, "degree6_four": 6,
+               "degree11_three": 11, "degree11_four": 11}
+    def eliminated(report):
+        return (report["split"]["certified"] or report["divisible_equivalent"] is not None
+                or report["screen"]["classification"] != "SURVIVES")
+
+    passed = all(eliminated(reports[name]) for name in split)
+    passed &= all(reports[name]["split"]["certified"] for name in ("G2", "F1", "unit_7"))
+    passed &= all(Fraction(reports[name]["screen"]["max_s"]) <= 1 for name in block)
+    passed &= all(not eliminated(reports[name]) and
+                  reports[name]["screen"]["min_violation_degree"] == degree
+                  for name, degree in degrees.items())
+    return dict(passed=passed, targets=reports)
+
+
+def rescreen_families(wave1):
+    divisible = divisible_family_index(16, 3)
+    families = []
+    counts = defaultdict(lambda: {"families": 0, "alphabets": 0})
+    for family in wave1["survivor_families"]:
+        members = family["alphabets"]
+        if not members:
+            raise ValueError("a one-bin family must contain at least one alphabet")
+        key = tuple(sorted(map(tuple, family["one_bin"])))
+        for member in members:
+            weights = tuple(map(Fraction, member))
+            if weights != normalize_alphabet(weights) or one_bin(*integer_rates(weights)) != key:
+                raise ValueError(f"alphabet {member} does not match the family's one-bin profiles")
+        equivalent = divisible.get(key)
+        if equivalent is not None:
+            evidence = dict(method="divisible_light", representative=equivalent)
+        else:
+            evidence = dict(method="survives")
+            for member in members:
+                certificate = certify_split_greedy(map(Fraction, member))
+                if certificate["certified"]:
+                    evidence = dict(method="split_greedy", representative=member,
+                                    certificate=certificate)
+                    break
+        counts[evidence["method"]]["families"] += 1
+        counts[evidence["method"]]["alphabets"] += len(members)
+        families.append(dict(family, **evidence))
+    return dict(counts=dict(counts), families=families)
+
+
+def catalog_json(value, depth=0):
+    indent = "  " * depth
+    if isinstance(value, dict) and value:
+        items = (f"{json.dumps(key)}: {catalog_json(item, depth + 1)}"
+                 for key, item in sorted(value.items()))
+        return "{\n" + ",\n".join(indent + "  " + item for item in items) + "\n" + indent + "}"
+    if isinstance(value, list) and value and isinstance(value[0], dict):
+        items = (json.dumps(item, sort_keys=True) for item in value)
+        return "[\n" + ",\n".join(indent + "  " + item for item in items) + "\n" + indent + "]"
+    return json.dumps(value, sort_keys=True)
+
+
+def write_wave2_catalog(directory):
+    wave1_path = (Path(__file__).resolve().parents[1] /
+                  "results/2026-12-09-three-weight-cegar/alphabet-scan.json")
+    wave1 = json.loads(wave1_path.read_text())
+    reports = {
+        "wave1-families-rescreen.json": rescreen_families(wave1),
+        "four-weight-targets.json": dict(wave2_controls(), bounded_scan=scan(12, size=4)),
+    }
+    if not reports["four-weight-targets.json"]["passed"]:
+        raise ValueError("Wave 2 named controls disagree with expected outcomes")
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, report in reports.items():
+        (directory / name).write_text(catalog_json(report) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("controls", "scan"), required=True)
+    parser.add_argument("--mode", choices=("controls", "scan", "wave2-controls", "wave2-catalog"), required=True)
     parser.add_argument("--max-denom", type=int, default=16)
+    parser.add_argument("--size", type=int, choices=(3, 4), default=3)
+    parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
     if args.max_denom < 1:
         parser.error("--max-denom must be positive")
-    result = controls() if args.mode == "controls" else scan(args.max_denom)
+    if args.mode == "wave2-catalog":
+        if args.output_dir is None:
+            parser.error("--mode wave2-catalog requires --output-dir")
+        write_wave2_catalog(args.output_dir)
+        return 0
+    if args.mode == "wave2-controls":
+        result = wave2_controls()
+    elif args.mode == "controls":
+        result = controls()
+    else:
+        result = scan(args.max_denom, args.size)
     print(json.dumps(result, sort_keys=True))
     return 0 if result.get("passed", True) else 1
 

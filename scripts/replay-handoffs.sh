@@ -68,3 +68,19 @@ d_plus_two=results/2026-12-09-d-plus-two
 (cd "$d_plus_two" && shasum -a 256 -c manifest.sha256)
 python3 -B code/audit_d_plus_two.py "$d_plus_two"
 python3 -B -m unittest discover -s code -p 'test_d_plus_two.py' -v
+cd "$work/research/weighted-clos-counterexample"
+python3 code/screen_alphabets.py --mode wave2-controls | python3 -c '
+import json
+import sys
+
+result = json.load(sys.stdin)
+if result["passed"] is not True:
+    sys.exit("Wave 2 alphabet controls failed")
+count = len(result["targets"])
+print(f"Wave 2 alphabet controls: {count} passed")
+'
+python3 code/test_screen_alphabets_wave2.py
+(
+    cd results/2026-12-09-wave2-screening
+    shasum -a 256 -c manifest.sha256
+)

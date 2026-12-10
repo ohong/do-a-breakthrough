@@ -25,7 +25,7 @@ Last updated: 2026-12-09
   no formal proof artifacts. [Alphabet reductions](notes/alphabet-reductions.md)
 - Exact profiles eliminate A1–A5 by block maxima and B1–B3 by light
   divisibility. B3 passes both elimination criteria. The selected
-  survivors are \(\{9,6,4\}/12\) and \(\{13,7,3\}/16\), with minimum
+  Wave 1 survivors were \(\{9,6,4\}/12\) and \(\{13,7,3\}/16\), with minimum
   violating degrees six and eleven.
 - F1 sampled 65 classes, with 55 UNSAT, 10 UNKNOWN and zero witnesses.
   F2 sampled 25 classes, with 21 UNSAT, four UNKNOWN and zero witnesses.
@@ -35,6 +35,19 @@ Last updated: 2026-12-09
 - Topology-level UNSAT has no independently checkable Z3 proof object.
   The standalone exact witness checker passed the synthetic control
   and the production search emitted zero witnesses.
+
+## Wave 2 screening
+
+| Claim | Mathematical status | Verification |
+|---|---|---|
+| Two-row \(2n-1\)-colour construction for arbitrary weights | Deductive argument | Exact rational construction tests. Formal proof artifact pending. |
+| Five-colourability of G2 and F1 | Split-and-greedy certificate | Independent full-profile enumeration and constructive tests |
+| Four Wave 1 families eliminated, 63 alphabets | One-bin equivalence transfer | Independent certificate replay |
+| \(\{11,5,4\}/15\) and \(\{11,8,5,4\}/15\) survive with minimum violating degree six | Named frontier | Exact local screening |
+| Heavy isolation for arbitrary light alphabets | Unproved | G2 uses a complete alphabet-specific local table |
+
+[Arguments and scope](notes/wave2-reductions.md) ·
+[Screening catalog](results/2026-12-09-wave2-screening/manifest.md)
 
 ## Approach-family registry
 
@@ -53,9 +66,8 @@ Last updated: 2026-12-09
   bin, so giving every edge the sole colour is proper.
 - Ngo--Vu prove \(n=2\), so a counterexample cannot occur there.
 - At \(n=3\), their published bound is six colours; Chung--Ross predicts five.
-- Ngo–Vu Corollaries 5.2–5.3 exclude topologies with both sides of size at
-  most two at \(n=3\). The bound uses \(r=\max(r_1,r_2)\), so shapes
-  \(2\times q\) remain eligible for \(q\ge3\).
+- The Wave 2 two-row argument requires \(|L|, |R|\ge3\) in every
+  counterexample at \(n\ge2\).
 - If all weights are at most \(1/2\), Feige--Singh report that the stronger
   total-weight conjecture is known. A witness must mix weights above and below
   \(1/2\).
