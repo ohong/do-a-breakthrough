@@ -39,3 +39,20 @@ cd szymanski-conjecture
 results=results/2026-07-23-exact-routing
 python3 code/independent_verify.py certificates "$results" --output "$work/certificates.json"
 cmp "$results/audit-certificate-verification.json" "$work/certificates.json"
+
+cd "$work/research/weighted-clos-counterexample"
+python3 code/screen_alphabets.py --mode wave2-controls | python3 -c '
+import json
+import sys
+
+result = json.load(sys.stdin)
+if result["passed"] is not True:
+    sys.exit("Wave 2 alphabet controls failed")
+count = len(result["targets"])
+print(f"Wave 2 alphabet controls: {count} passed")
+'
+python3 code/test_screen_alphabets_wave2.py
+(
+    cd results/2026-12-09-wave2-screening
+    shasum -a 256 -c manifest.sha256
+)
