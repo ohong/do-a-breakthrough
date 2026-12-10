@@ -1,6 +1,6 @@
 # Blocked research handoff
 
-Date: 2026-07-23
+Updated: 2026-12-09
 
 ## Outcome
 
@@ -23,8 +23,9 @@ open finite target is:
 > weights pack into three unit bins at every vertex but whose edges admit no
 > five-colour weighted edge-colouring.
 
-A counterexample must have at least three nonisolated vertices in each
-bipartition because Ngo--Vu prove \(m(n,2)\le\lceil3n/2\rceil\).
+Ngo–Vu's bound \(m(n,2)\le\lceil3n/2\rceil\) excludes topologies with
+both sides of size at most two. Corollaries 5.2–5.3 use
+\(r=\max(r_1,r_2)\), so \(2\times q\) with \(q\ge3\) remains eligible.
 
 ## What was proved in this run
 
@@ -87,6 +88,26 @@ Post-fix differential checks passed:
 - block clauses: 69/69 applicable cases;
 - canonicalization: 250/250;
 - sampler invariants: 120/120.
+
+## Three-weight follow-up, 2026-12-09
+
+The [alphabet reductions](notes/alphabet-reductions.md) recover the known
+mixed two-rate and all-light bounds and give the block-of-five criterion.
+Every counterexample requires a vertex with \(S>1\). Exact enumeration
+eliminates A1–A5 by block maxima and B1–B3 by light divisibility. The
+selected survivors are \(\{9,6,4\}/12\) and \(\{13,7,3\}/16\), with
+minimum violating degrees six and eleven.
+
+| Run | Scope | Searched | UNSAT_TOPOLOGY | UNKNOWN | SAT_WITNESS |
+|---|---|---:|---:|---:|---:|
+| F1 expanded | Sampled, including restored \(2\times3\) and \(2\times4\) | 65 | 55 | 10 | 0 |
+| F2 expanded | Sampled, maximum degree at least eleven | 25 | 21 | 4 | 0 |
+| F1 small | Exhaustive modulo row/column permutations, 12 edges, cell cap two, connected \(2\times3\) and \(2\times4\), maximum degree at least six | 15 | 15 | 0 | 0 |
+
+The [experiment manifest](results/2026-12-09-three-weight-cegar/manifest.md)
+gives unfiltered and filtered denominators, pilot runs, commands, and each
+solver limit. The [independent verifier](code/verify_n3.py) accepted the
+synthetic two-colour calibration. The production search emitted zero witnesses.
 
 ## First remaining blocker
 

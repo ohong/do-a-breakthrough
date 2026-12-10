@@ -6,16 +6,15 @@ Status: **tested, no counterexample found**
 
 ## Why the frontier moved
 
-Ngo and Vu prove \(m(2,r)=3\), so \(n=2\) is settled. They also prove
-\(m(n,2)\le\lceil 3n/2\rceil\). At \(n=3\), a counterexample requiring six
-colours must therefore have at least three nonisolated vertices in each
-bipartition (apply the result to either side). Their paper reports
-\(m(3,r)\le6\), with the proof omitted.
+Ngo and Vu prove \(m(2,r)=3\), settling \(n=2\). Their bound
+\(m(n,2)\le\lceil3n/2\rceil\) uses \(r=\max(r_1,r_2)\), so at \(n=3\)
+it excludes topologies with both sides of size at most two.
+A \(2\times q\) topology with \(q\ge3\) remains eligible. The historical
+survey below samples larger shapes. The [alphabet search](alphabet-reductions.md)
+also covers restored shapes. Their paper reports \(m(3,r)\le6\) with
+the proof omitted.
 
-Primary source: Hung Q. Ngo and Van H. Vu, *Multirate Rearrangeable Clos
-Networks and a Generalized Edge Coloring Problem*, SODA 2003 / SIAM J.
-Comput. 2003, Theorem 4.1 and Corollary 5.1:
-https://cse.buffalo.edu/~hungngo/papers/soda03.pdf
+[Ngo and Vu, SIAM J. Comput. 2003, Corollaries 5.2–5.3](https://cse.buffalo.edu/~hungngo/papers/ngo-vu-SICOMP03.pdf#page=8)
 
 ## Exact encoding
 

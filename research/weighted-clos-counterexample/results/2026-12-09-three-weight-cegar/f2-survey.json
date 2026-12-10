@@ -1,0 +1,270 @@
+{
+  "alphabet": [
+    "13/16",
+    "7/16",
+    "3/16"
+  ],
+  "buckets": [
+    {
+      "edges": 13,
+      "eligible_attempts": 0,
+      "eligible_sample_isomorphism_classes": 0,
+      "eligible_unique_labelled": 0,
+      "sample_attempts": 300,
+      "selected": 0,
+      "shape": "2x3"
+    },
+    {
+      "edges": 13,
+      "eligible_attempts": 1,
+      "eligible_sample_isomorphism_classes": 1,
+      "eligible_unique_labelled": 1,
+      "sample_attempts": 300,
+      "selected": 1,
+      "shape": "2x4"
+    },
+    {
+      "edges": 13,
+      "eligible_attempts": 0,
+      "eligible_sample_isomorphism_classes": 0,
+      "eligible_unique_labelled": 0,
+      "sample_attempts": 300,
+      "selected": 0,
+      "shape": "3x3"
+    },
+    {
+      "edges": 18,
+      "eligible_attempts": 93,
+      "eligible_sample_isomorphism_classes": 50,
+      "eligible_unique_labelled": 78,
+      "sample_attempts": 300,
+      "selected": 1,
+      "shape": "2x3"
+    },
+    {
+      "edges": 18,
+      "eligible_attempts": 100,
+      "eligible_sample_isomorphism_classes": 83,
+      "eligible_unique_labelled": 99,
+      "sample_attempts": 300,
+      "selected": 1,
+      "shape": "2x4"
+    },
+    {
+      "edges": 18,
+      "eligible_attempts": 6,
+      "eligible_sample_isomorphism_classes": 6,
+      "eligible_unique_labelled": 6,
+      "sample_attempts": 300,
+      "selected": 1,
+      "shape": "3x3"
+    },
+    {
+      "edges": 22,
+      "eligible_attempts": 298,
+      "eligible_sample_isomorphism_classes": 134,
+      "eligible_unique_labelled": 251,
+      "sample_attempts": 300,
+      "selected": 1,
+      "shape": "2x3"
+    },
+    {
+      "edges": 22,
+      "eligible_attempts": 293,
+      "eligible_sample_isomorphism_classes": 216,
+      "eligible_unique_labelled": 289,
+      "sample_attempts": 300,
+      "selected": 1,
+      "shape": "2x4"
+    },
+    {
+      "edges": 22,
+      "eligible_attempts": 52,
+      "eligible_sample_isomorphism_classes": 52,
+      "eligible_unique_labelled": 52,
+      "sample_attempts": 300,
+      "selected": 1,
+      "shape": "3x3"
+    }
+  ],
+  "elapsed_seconds": 4.539152,
+  "global_colours": 5,
+  "mode": "survey",
+  "require_s_gt_1": true,
+  "results": [
+    {
+      "blocked_colourings": 9,
+      "elapsed_seconds": 0.134589,
+      "iterations": 9,
+      "matrix": [
+        [
+          3,
+          2,
+          2,
+          4
+        ],
+        [
+          1,
+          1,
+          0,
+          0
+        ]
+      ],
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "3,2,2,4;1,1,0,0",
+      "vertices_meeting_degree_threshold": 1
+    },
+    {
+      "blocked_colourings": 0,
+      "elapsed_seconds": 0.008341,
+      "iterations": 0,
+      "matrix": [
+        [
+          0,
+          3,
+          2
+        ],
+        [
+          6,
+          4,
+          3
+        ]
+      ],
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,3,2;6,4,3",
+      "vertices_meeting_degree_threshold": 1
+    },
+    {
+      "blocked_colourings": 15,
+      "elapsed_seconds": 0.425247,
+      "iterations": 15,
+      "matrix": [
+        [
+          0,
+          0,
+          3,
+          4
+        ],
+        [
+          4,
+          2,
+          3,
+          2
+        ]
+      ],
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "0,0,3,4;4,2,3,2",
+      "vertices_meeting_degree_threshold": 1
+    },
+    {
+      "blocked_colourings": 19,
+      "elapsed_seconds": 0.458004,
+      "iterations": 19,
+      "matrix": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          3,
+          4,
+          4
+        ]
+      ],
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "1,0,2;2,1,1;3,4,4",
+      "vertices_meeting_degree_threshold": 1
+    },
+    {
+      "blocked_colourings": 19,
+      "elapsed_seconds": 0.785191,
+      "iterations": 19,
+      "matrix": [
+        [
+          2,
+          7,
+          2
+        ],
+        [
+          3,
+          5,
+          3
+        ]
+      ],
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "2,7,2;3,5,3",
+      "vertices_meeting_degree_threshold": 3
+    },
+    {
+      "blocked_colourings": 22,
+      "elapsed_seconds": 0.912488,
+      "iterations": 22,
+      "matrix": [
+        [
+          1,
+          3,
+          3,
+          4
+        ],
+        [
+          2,
+          3,
+          3,
+          3
+        ]
+      ],
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "1,3,3,4;2,3,3,3",
+      "vertices_meeting_degree_threshold": 2
+    },
+    {
+      "blocked_colourings": 44,
+      "elapsed_seconds": 1.757136,
+      "iterations": 44,
+      "matrix": [
+        [
+          3,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          1,
+          7,
+          3
+        ]
+      ],
+      "reason": "exact alphabet master exhausted its constrained weight space",
+      "status": "UNSAT_TOPOLOGY",
+      "topology_id": "3,2,1;0,2,3;1,7,3",
+      "vertices_meeting_degree_threshold": 2
+    }
+  ],
+  "searched": 7,
+  "seed": 20261209,
+  "selected": 7,
+  "status_counts": {
+    "SAT_WITNESS": 0,
+    "UNKNOWN": 0,
+    "UNSAT_TOPOLOGY": 7
+  },
+  "topology_sampling_is_exhaustive": false,
+  "unsearched": 0,
+  "z3_version": "5.4.1"
+}
