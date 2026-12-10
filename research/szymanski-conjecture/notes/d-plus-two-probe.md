@@ -47,7 +47,8 @@ the single-\((d+2)\)-cycle statement or to Szymanski's Conjecture.
 
 ## Disposition
 
-The single-\((d+2)\)-cycle case remains open in this record. A useful next
-step would prove the paired-branch tree lemma with all avoidance hypotheses,
-or give a cube counterexample to that lemma. Merely contracting the prescribed
-path or invoking the ordinary fan lemma is not valid.
+**Historical note (superseded 2026-12-09):** The single-\((d+2)\)-cycle case is
+now proved for all \(d\ge2\) in `notes/d-plus-two-theorem.md` by rotating the
+starting consecutive pair and using edge-disjoint residual branches (with
+machine-checked \(Q_2, Q_3, Q_4\) base cases). The prescribed-pair construction
+fails in \(Q_3\) and the one-bridge split refutation above remains valid.

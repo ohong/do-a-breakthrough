@@ -158,16 +158,21 @@ def check_q4(records):
     ]
     pairs = 0
     for record in records:
-        path = tuple(record["path"])
+        raw_path = record["path"]
+        require(isinstance(raw_path, list) and all(type(v) is int for v in raw_path),
+                f"non-integer vertex label in Q4 path {raw_path}")
+        path = tuple(raw_path)
         require(path in expected, f"duplicate or unexpected Q4 path {path}")
         expected.remove(path)
         residual = ~sum(edge_bits[edge] for edge in chain_edges(path))
         outside = 65535 ^ sum(1 << u for u in path)
         minimum = min((boundary & residual).bit_count() for side, boundary in boundaries
                       if side & outside and outside & ~side)
-        require(minimum == record["min_cut"] >= 4, f"invalid Q4 cut minimum for {path}")
+        require(type(record["min_cut"]) is int and minimum == record["min_cut"] >= 4,
+                f"invalid Q4 cut minimum for {path}")
         count = comb(outside.bit_count(), 2)
-        require(count == record["pairs"], f"wrong Q4 pair count for {path}")
+        require(type(record["pairs"]) is int and count == record["pairs"],
+                f"wrong Q4 pair count for {path}")
         pairs += count
     require(not expected and pairs == 8764, "incomplete Q4 residual population")
     return pairs
