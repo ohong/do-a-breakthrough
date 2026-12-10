@@ -159,6 +159,21 @@ class GuidedSearchTests(unittest.TestCase):
         self.assertEqual(reason, "exhaustive exact checker timed out after SMT UNSAT")
         verifier.assert_not_called()
 
+    def test_final_proposal_unknown_at_global_deadline_marks_total_time_limit(self):
+        topology = parse_matrix("2,2,2;1,1,1;1,1,1")
+        profiles = Profiles("D15_3", float("inf"))
+        seed = next(anchored_seeds(topology, profiles, random.Random(20261209)))
+        omitted = max(range(topology.edge_count), key=seed.__getitem__)
+        args = SimpleNamespace(seed=20261209, max_proposals=1, colour_samples=1)
+        config = SearchConfig(5, 20261209, 1000, 1, 100, 0)
+        with (patch("search_n3_guided.time.monotonic", side_effect=(10.0, 10.0, 10.1, 10.2, 13.0, 13.0)),
+              patch("search_n3_guided.sample_colourings", return_value=[]),
+              patch("search_n3_guided.AlphabetSearch"),
+              patch("search_n3_guided.check_candidate", return_value=("UNKNOWN", "colour checker: timeout", {}))):
+            arm = guided_arm(topology, profiles, seed, omitted, False, args, config, 10.0, 12.5)
+        self.assertEqual(arm["arm_stop_reason"], "total_time_limit")
+        self.assertEqual(sum(arm["candidate_statuses"].values()), arm["distinct_candidates"])
+
     def test_failed_verifier_with_empty_stdout_reports_its_exit(self):
         search = Mock()
         search._find_colouring.return_value = ("UNSAT", None, "")

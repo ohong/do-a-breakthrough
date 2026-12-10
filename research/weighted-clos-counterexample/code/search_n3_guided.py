@@ -334,6 +334,12 @@ def guided_arm(topology, profiles, initial, omitted, guided, args, config,
             elif index % 17 == 0:
                 current = generator.choice(tuple(history))
                 current_score = None
+        if stop == "exhausted" and (
+            time.monotonic() >= total_deadline
+            or (total_deadline < arm_deadline and oracle["UNKNOWN"])
+        ):
+            stop = "total_time_limit"
+            limit_detail = LIMIT
     except TimeoutError as error:
         limit_detail = str(error)
         stop = "total_time_limit" if total_deadline < arm_deadline else "arm_time_limit"
