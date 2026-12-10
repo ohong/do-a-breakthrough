@@ -1,0 +1,120 @@
+{
+  "all_checks_passed": true,
+  "burnside_fixed_point_sums_by_dimension_and_displacement": {
+    "1": {
+      "0": 2,
+      "2": 2
+    },
+    "2": {
+      "0": 8,
+      "2": 8,
+      "4": 32,
+      "6": 8,
+      "8": 8
+    },
+    "3": {
+      "0": 48,
+      "2": 48,
+      "4": 288,
+      "6": 1296,
+      "8": 4800
+    },
+    "4": {
+      "0": 384,
+      "2": 384,
+      "4": 3072,
+      "6": 19200,
+      "8": 244608
+    }
+  },
+  "certificates_checked": 842,
+  "directed_arc_occurrences_checked": 41464,
+  "q4_displacement_eight_orbits_by_active_coordinates": {
+    "1": 6,
+    "2": 106,
+    "3": 330,
+    "4": 195
+  },
+  "shortest_status": {
+    "sat": 842,
+    "unknown": 0,
+    "unsat": 0
+  },
+  "summary": [
+    {
+      "dimension": 1,
+      "labeled_by_displacement": {
+        "0": 1,
+        "2": 1
+      },
+      "orbits_by_displacement": {
+        "0": 1,
+        "2": 1
+      },
+      "shortest_status": {
+        "sat": 2
+      }
+    },
+    {
+      "dimension": 2,
+      "labeled_by_displacement": {
+        "0": 1,
+        "2": 4,
+        "4": 14,
+        "6": 4,
+        "8": 1
+      },
+      "orbits_by_displacement": {
+        "0": 1,
+        "2": 1,
+        "4": 4,
+        "6": 1,
+        "8": 1
+      },
+      "shortest_status": {
+        "sat": 8
+      }
+    },
+    {
+      "dimension": 3,
+      "labeled_by_displacement": {
+        "0": 1,
+        "2": 12,
+        "4": 114,
+        "6": 876,
+        "8": 3855
+      },
+      "orbits_by_displacement": {
+        "0": 1,
+        "2": 1,
+        "4": 6,
+        "6": 27,
+        "8": 100
+      },
+      "shortest_status": {
+        "sat": 135
+      }
+    },
+    {
+      "dimension": 4,
+      "labeled_by_displacement": {
+        "0": 1,
+        "2": 32,
+        "4": 688,
+        "6": 12512,
+        "8": 201240
+      },
+      "orbits_by_displacement": {
+        "0": 1,
+        "2": 1,
+        "4": 8,
+        "6": 50,
+        "8": 637
+      },
+      "shortest_status": {
+        "sat": 697
+      }
+    }
+  ],
+  "unrestricted_witnesses": 0
+}

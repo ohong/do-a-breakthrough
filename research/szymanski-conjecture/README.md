@@ -33,11 +33,12 @@ out a novelty certification.
   demand in a bidirected cube, but integral cut sufficiency remains exactly
   the missing theorem-strength step.
 - Every permutation with
-  \(\Delta=d2^d-\sum_x h(x,\sigma(x))\le6\) is shortest-path routable. The
-  proof passed hostile mathematical review, but under the strict contract it
-  is source-pending because its low-dimensional theorem is reported by
-  Baudon--Fertin--Havel (2001) and the original Szymanski (1989) proof was not
-  retrieved. The next possible slack obstruction is \(\Delta=8\).
+  \(\Delta=d2^d-\sum_x h(x,\sigma(x))\le8\) is shortest-path routable via a
+  self-contained skew-product proof and 842 independently verified
+  \(Q_1\)–\(Q_4\) orbit certificates (`notes/slack-eight.md`), extending the
+  earlier \(\Delta\le6\) theorem (`notes/slack-six.md`) and removing its
+  external low-dimensional dependency. The next uncovered slack value is
+  \(\Delta=10\).
 - A weighted directed-metric violation is an exact certificate of fractional
   (hence integral) infeasibility; proving every such inequality would establish
   only fractional routability, not the required integral packing.

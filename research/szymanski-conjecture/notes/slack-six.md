@@ -290,6 +290,8 @@ Artifacts:
    literature for the active-coordinate reduction, so no claim that the
    theorem is new should be made without an expert literature review.
 
-The next unresolved slack value is \(\Delta=8\). The same active-coordinate
-argument only reduces that case to the strong \(Q_4\) statement, which is
-false in general, so the proof stops exactly there.
+**Update (2026-12-09):** `notes/slack-eight.md` now settles \(\Delta\le8\)
+with shortest paths for all \(d\ge1\) self-contained via 842 independently
+verified \(Q_1\)–\(Q_4\) orbit certificates (avoiding the false general strong
+\(Q_4\) statement because every fiber satisfies \(\Delta(\tau_z)\le8\)). The
+next uncovered slack value is \(\Delta=10\).
