@@ -63,3 +63,8 @@ cmp "$results/orbits-and-certificates.json" "$work/slack-eight-orbits.json"
 python3 -B code/audit_slack_eight.py --require-all-shortest "$results/orbits-and-certificates.json" --output "$work/slack-eight-audit.json"
 cmp "$results/independent-audit.json" "$work/slack-eight-audit.json"
 python3 -B -m unittest discover -s code -p 'test_slack_eight.py' -v
+
+d_plus_two=results/2026-12-09-d-plus-two
+(cd "$d_plus_two" && shasum -a 256 -c manifest.sha256)
+python3 -B code/audit_d_plus_two.py "$d_plus_two"
+python3 -B -m unittest discover -s code -p 'test_d_plus_two.py' -v

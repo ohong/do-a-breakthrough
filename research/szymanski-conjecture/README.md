@@ -57,8 +57,10 @@ next bounded targets.
 - `notes/B-computation.md`: exact encodings, results, and independent audit.
 - `notes/slack-six.md`, `notes/slack-six-audit.md`: the \(\Delta\le6\)
   theorem, finite regression evidence, and hostile review.
-- `notes/d-plus-two-probe.md`: the blocked first single-cycle case beyond the
-  hub-fan theorem and its exact missing lemma.
+- `notes/d-plus-two-theorem.md`: self-contained proof and verified \(Q_2\)–\(Q_4\)
+  base certificates for every single \((d+2)\)-cycle (\(d\ge2\); proper subclass).
+- `notes/d-plus-two-probe.md`: historical July 2026 probe (superseded by
+  `notes/d-plus-two-theorem.md`; preserves the refuted one-bridge split).
 - `notes/solver-theory.md`, `notes/solver-structural.md`: full derivations.
 - `notes/theory-audit.md`, `notes/structural-audit.md`,
   `notes/computational-audit.md`: hostile reviews.

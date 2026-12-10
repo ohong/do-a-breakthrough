@@ -72,11 +72,9 @@ primary-source requirement.
 - `blocked`: packing arbitrary ordered trails for multiple permutation cycles.
 - `frontier`: the next uncovered slack is \(\Delta=10\). Instances there can
   have five active coordinates.
-- `blocked`: the first uncovered single-cycle case, a single
-  \((d+2)\)-cycle. The paired-branch construction needs a prescribed
-  terminal-avoiding path plus \(d-1\) disjoint terminal branches; the ordinary
-  fan lemma does not provide this, and contracting the prescribed path does
-  not preserve the needed connectivity. A simpler one-bridge split is
-  refuted by the explicit \(Q_3\) order in `notes/d-plus-two-probe.md`.
+- `proved/audited`: the single-\((d+2)\)-cycle class (\(d\ge2\)). See
+  `notes/d-plus-two-theorem.md` for the proof, preserved \(Q_3\)
+  prescribed-pair obstruction, and certificate map. Novelty status is
+  `no-prior-art-checked`. Expert review is pending.
 
 No entry in this ledger proves or disproves Szymanski’s Conjecture.

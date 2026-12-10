@@ -67,15 +67,13 @@ shortest-path strengthening, which is already false, or a non-bijective
 - The next uncovered slack is \(\Delta=10\). Coordinate balance allows
   five active coordinates at that displacement.
 
-## Final bounded-probe outcome
+## Single-(d+2)-cycle result
 
-The single-\((d+2)\)-cycle probe ended **blocked**, not proved or refuted.
-`notes/d-plus-two-probe.md` records the exact missing paired-branch lemma.
-The ordinary fan lemma does not ensure that a prescribed terminal-avoiding
-path can coexist with the other \(d-1\) terminal branches, and contracting
-that path does not preserve the required connectivity. A simpler one-bridge
-split is refuted by an explicit \(Q_3\) terminal order, but that refutes only
-the construction.
+`notes/d-plus-two-theorem.md` gives the argument for all dimensions and maps
+the independently checked base cases to the saved evidence. The prescribed-pair
+Q3 obstruction from the follow-up is retained as a regression. Rotation is
+sufficient for the construction. Novelty status is `no-prior-art-checked` and
+the argument requires expert review.
 
 ## Re-entry commands
 
