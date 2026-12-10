@@ -31,6 +31,20 @@ def check_total_budget(deadline):
         raise BudgetExceeded
 
 
+def topology_from_multiplicities_bounded(left_count, right_count, multiplicities, deadline):
+    multiplicities = tuple(multiplicities)
+    edges = []
+    check_total_budget(deadline)
+    for cell, count in enumerate(multiplicities):
+        left, right = divmod(cell, right_count)
+        for _ in range(count):
+            if len(edges) % 4096 == 0:
+                check_total_budget(deadline)
+            edges.append(Edge(len(edges), left, right))
+    check_total_budget(deadline)
+    return Topology(left_count, right_count, multiplicities, tuple(edges))
+
+
 def parse_matrix_bounded(text, deadline):
     check_total_budget(deadline)
     rows = [tuple(int(token) for token in row.split(",")) for row in text.split(";")]
@@ -40,16 +54,59 @@ def parse_matrix_bounded(text, deadline):
     multiplicities = tuple(value for row in rows for value in row)
     if any(value < 0 for value in multiplicities):
         raise ValueError("multiplicities must be non-negative")
-    edges = []
+    return topology_from_multiplicities_bounded(len(rows), columns, multiplicities, deadline)
+
+
+def random_connected_topology_bounded(left_count, right_count, edge_count,
+                                      max_multiplicity, generator, deadline):
     check_total_budget(deadline)
-    for cell, count in enumerate(multiplicities):
-        left, right = divmod(cell, columns)
-        for _ in range(count):
-            if len(edges) % 4096 == 0:
-                check_total_budget(deadline)
-            edges.append(Edge(len(edges), left, right))
-    check_total_budget(deadline)
-    return Topology(len(rows), columns, multiplicities, tuple(edges))
+    cell_count = left_count * right_count
+    if cell_count * max_multiplicity <= 50_000:
+        return random_connected_topology(left_count, right_count, edge_count,
+                                         max_multiplicity, generator)
+    cells = [(left, right) for left in range(left_count) for right in range(right_count)]
+    generator.shuffle(cells)
+    parent = list(range(left_count + right_count))
+
+    def find(vertex):
+        while parent[vertex] != vertex:
+            parent[vertex] = parent[parent[vertex]]
+            vertex = parent[vertex]
+        return vertex
+
+    chosen = []
+    for index, (left, right) in enumerate(cells):
+        if index % 256 == 0:
+            check_total_budget(deadline)
+        left_root = find(left)
+        right_root = find(left_count + right)
+        if left_root == right_root:
+            continue
+        parent[right_root] = left_root
+        chosen.append(left * right_count + right)
+        if len(chosen) == left_count + right_count - 1:
+            break
+    multiplicities = [0] * cell_count
+    for cell in chosen:
+        multiplicities[cell] = 1
+    remaining = edge_count - len(chosen)
+    capacities = [max_multiplicity - mult for mult in multiplicities]
+    total_capacity = sum(capacities)
+    if remaining < 0 or remaining > total_capacity:
+        raise ValueError("edge count incompatible with connected bounded multiplicities")
+    for step in range(remaining):
+        if step % 256 == 0:
+            check_total_budget(deadline)
+        pick = generator.randrange(total_capacity)
+        acc = 0
+        for cell, cap in enumerate(capacities):
+            acc += cap
+            if pick < acc:
+                multiplicities[cell] += 1
+                capacities[cell] -= 1
+                total_capacity -= 1
+                break
+    return topology_from_multiplicities_bounded(left_count, right_count, multiplicities, deadline)
 
 
 def canonical_key_bounded(topology, deadline):
@@ -74,8 +131,8 @@ class AlphabetSearch(N3CegarSearch):
             raise ValueError("the block-of-five constraint requires five colours")
         self.topology = topology
         self.config = config
-        self.alphabet = normalize_alphabet(weights)
-        self.rates, self.capacity = integer_rates(self.alphabet)
+        self.alphabet = normalize_alphabet(weights, deadline=deadline)
+        self.rates, self.capacity = integer_rates(self.alphabet, deadline=deadline)
         self.require_s = config.colour_count == 5 if require_s is None else require_s
         self.master = z3.Solver()
         self.master.set("random_seed", config.seed)
@@ -85,8 +142,12 @@ class AlphabetSearch(N3CegarSearch):
             check_deadline(deadline)
             index = z3.Int(f"rate_{i}")
             indices.append(index)
-            weights_by_edge.append(
-                z3.Sum([z3.If(index == j, rate, 0) for j, rate in enumerate(self.rates)]))
+            terms = []
+            for j, rate in enumerate(self.rates):
+                if j % 256 == 0:
+                    check_deadline(deadline)
+                terms.append(z3.If(index == j, rate, 0))
+            weights_by_edge.append(z3.Sum(terms))
             self.master.add(index >= 0, index < len(self.alphabet))
         self.indices = tuple(indices)
         self.weights = tuple(weights_by_edge)
@@ -272,8 +333,9 @@ def survey(args, config, weights, deadline):
                 eligible = 0
                 for _ in range(args.pool):
                     check_total_budget(deadline)
-                    topology = random_connected_topology(left, right, edge_count,
-                                                         args.max_multiplicity, generator)
+                    topology = random_connected_topology_bounded(left, right, edge_count,
+                                                                 args.max_multiplicity, generator,
+                                                                 deadline)
                     attempts += 1
                     degrees = [len(topology.incident_edges(side, v)) for side, v in vertices(topology)]
                     if args.min_degree <= max(degrees) <= max_degree:
@@ -304,6 +366,8 @@ def survey(args, config, weights, deadline):
                             vertices_meeting_degree_threshold=score))
         if results[-1]["status"] == "SAT_WITNESS":
             break
+    if stop_reason is None and time.monotonic() >= deadline:
+        stop_reason = "total time limit during survey search"
     payload = dict(topology_sampling_is_exhaustive=False, buckets=buckets,
                    selected=len(selected), unsearched=len(selected)-len(results), results=results)
     if stop_reason is not None:
@@ -344,19 +408,31 @@ def main():
     if args.mode == "controls":
         payload = controls(config, deadline)
     else:
-        weights = alphabet(args.alphabet)
-        if args.mode == "fixed":
-            try:
-                topology = parse_matrix_bounded(args.matrix, deadline)
-            except BudgetExceeded:
-                result = dict(status="UNKNOWN", reason="total time limit during topology construction")
+        try:
+            weights = alphabet(args.alphabet, deadline=deadline)
+        except (BudgetExceeded, TimeoutError):
+            if args.mode == "fixed":
+                payload = dict(results=[dict(status="UNKNOWN",
+                                             reason="total time limit during alphabet parsing")])
             else:
-                result = solve(topology, config, weights, args.require_s_gt_1, deadline)
-            payload = dict(results=[result])
+                payload = dict(topology_sampling_is_exhaustive=False, buckets=[],
+                               selected=0, unsearched=0, results=[],
+                               stop_reason="total time limit during alphabet parsing")
+            payload.update(require_s_gt_1=args.require_s_gt_1, global_colours=5)
         else:
-            payload = survey(args, config, weights, deadline)
-        payload.update(alphabet=list(map(str, weights)), require_s_gt_1=args.require_s_gt_1,
-                       global_colours=5)
+            if args.mode == "fixed":
+                try:
+                    topology = parse_matrix_bounded(args.matrix, deadline)
+                except BudgetExceeded:
+                    result = dict(status="UNKNOWN",
+                                  reason="total time limit during topology construction")
+                else:
+                    result = solve(topology, config, weights, args.require_s_gt_1, deadline)
+                payload = dict(results=[result])
+            else:
+                payload = survey(args, config, weights, deadline)
+            payload.update(alphabet=list(map(str, weights)), require_s_gt_1=args.require_s_gt_1,
+                           global_colours=5)
     counts = Counter(result["status"] for result in payload["results"])
     payload.update(mode=args.mode, seed=args.seed,
                    z3_version=z3.get_version_string(), searched=len(payload["results"]),

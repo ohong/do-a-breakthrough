@@ -9,23 +9,48 @@ from math import inf, lcm
 import time
 
 
-def normalize_alphabet(weights):
-    weights = tuple(weights)
-    if not weights or not all(type(weight) in (int, Fraction) and 0 < weight <= 1
-                              for weight in weights):
+def normalize_alphabet(weights, *, deadline=inf):
+    check_deadline(deadline)
+    unique = set()
+    for index, weight in enumerate(weights):
+        if index % 256 == 0:
+            check_deadline(deadline)
+        if type(weight) not in (int, Fraction) or not 0 < weight <= 1:
+            raise ValueError("alphabet weights must be exact integers or Fractions in (0, 1]")
+        unique.add(Fraction(weight))
+    if not unique:
         raise ValueError("alphabet weights must be exact integers or Fractions in (0, 1]")
-    return tuple(sorted({Fraction(weight) for weight in weights}, reverse=True))
+    check_deadline(deadline)
+    result = tuple(sorted(unique, reverse=True))
+    check_deadline(deadline)
+    return result
 
 
-def alphabet(text):
-    return normalize_alphabet(Fraction(part) for part in text.split(","))
+def alphabet(text, *, deadline=inf):
+    check_deadline(deadline)
+    parsed = []
+    for index, part in enumerate(text.split(",")):
+        if index % 256 == 0:
+            check_deadline(deadline)
+        parsed.append(Fraction(part))
+    return normalize_alphabet(parsed, deadline=deadline)
 
 
-def integer_rates(weights):
+def integer_rates(weights, *, deadline=inf):
     """Return descending distinct integer rates and their common capacity."""
-    weights = normalize_alphabet(weights)
-    capacity = lcm(*(weight.denominator for weight in weights))
-    return tuple(int(weight * capacity) for weight in weights), capacity
+    weights = normalize_alphabet(weights, deadline=deadline)
+    capacity = 1
+    for index, weight in enumerate(weights):
+        if index % 256 == 0:
+            check_deadline(deadline)
+        capacity = lcm(capacity, weight.denominator)
+    rates = []
+    for index, weight in enumerate(weights):
+        if index % 256 == 0:
+            check_deadline(deadline)
+        rates.append(int(weight * capacity))
+    check_deadline(deadline)
+    return tuple(rates), capacity
 
 
 def check_deadline(deadline):
@@ -80,6 +105,8 @@ def packings(bins, size, *, deadline=inf):
 
 def block_load(counts, rates):
     """Compute the block sum with counts aligned to the supplied rates."""
+    counts = tuple(counts)
+    rates = tuple(rates)
     if len(counts) != len(rates):
         raise ValueError("profile and rates must have the same length")
     if not all(type(count) is int and count >= 0 for count in counts):

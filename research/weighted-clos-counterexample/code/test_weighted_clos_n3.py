@@ -329,6 +329,7 @@ class AlphabetSearchTests(unittest.TestCase):
                               ((0.0,), (1,)), ((1,), (True,)), ((1,), (1.0,)), ((1,), (0,))):
             with self.subTest(counts=counts, rates=rates), self.assertRaises(ValueError):
                 block_load(counts, rates)
+        self.assertEqual(block_load(iter((1,)), iter((1,))), 1)
         base = one_bin((2, 1), 4)
         expected = tuple((a, b) for a, b in product(range(3), range(5)) if 2*a + b <= 4)
         self.assertEqual(base, expected)
@@ -366,15 +367,33 @@ class AlphabetSearchTests(unittest.TestCase):
         result = payload["results"][0]
         self.assertLess(payload["elapsed_seconds"], 0.2)
         self.assertEqual(result["status"], "UNKNOWN")
-        self.assertEqual(result["reason"], "total time limit during topology construction")
+        self.assertIn("total time limit", result["reason"])
+        wide_alphabet = ",".join(f"{i}/40000" for i in range(20001, 32001))
+        wide_fixed = subprocess.run(command + ["--mode", "fixed", "--matrix", "1",
+                                               "--alphabet", wide_alphabet,
+                                               "--total-seconds", "0.05"],
+                                    capture_output=True, text=True, check=True, timeout=3)
+        wide_payload = json.loads(wide_fixed.stdout)
+        self.assertLess(wide_payload["elapsed_seconds"], 0.2)
+        self.assertEqual(wide_payload["results"][0]["status"], "UNKNOWN")
+        self.assertIn("time limit", wide_payload["results"][0]["reason"])
         # A quarter-rate alphabet admits degree eleven and reaches canonicalization.
         survey = subprocess.run(command + ["--mode", "survey", "--shapes", "1x11",
                                           "--edges", "11", "--pool", "1",
+                                          "--max-multiplicity", "1000000",
                                           "--alphabet", "1/4", "--total-seconds", "0.05"],
                                 capture_output=True, text=True, check=True, timeout=3)
         payload = json.loads(survey.stdout)
         self.assertLess(payload["elapsed_seconds"], 0.5)
         self.assertEqual(payload["stop_reason"], "total time limit during survey sampling")
+        last_timeout = subprocess.run(command + ["--mode", "survey", "--shapes", "1x3",
+                                                 "--edges", "3", "--pool", "1",
+                                                 "--min-degree", "1",
+                                                 "--alphabet", "1,1/1000000000",
+                                                 "--total-seconds", "0.05"],
+                                      capture_output=True, text=True, check=True, timeout=3)
+        last_payload = json.loads(last_timeout.stdout)
+        self.assertEqual(last_payload["stop_reason"], "total time limit during survey search")
 
     def test_total_deadline_and_control_settings(self):
         command = [sys.executable, str(Path(__file__).with_name("search_n3_alphabet.py"))]
