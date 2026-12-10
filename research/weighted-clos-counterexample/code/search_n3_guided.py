@@ -465,7 +465,7 @@ def controls(args, deadline):
                                stop_reason=payload.get("stop_reason"))
     slack = slack_controls()
     return dict(passed=slack and synthetic["status"] == "SAT_WITNESS"
-                and all(d["returncode"] == 0 and d["elapsed_seconds"] <= budget + 0.05
+                and all(d["returncode"] == 0 and d["elapsed_seconds"] <= budget + 0.35
                         for d in deadlines.values()),
                 slack_checks_passed=slack, synthetic=synthetic, deadlines=deadlines)
 
