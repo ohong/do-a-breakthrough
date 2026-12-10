@@ -36,25 +36,39 @@ def check_deadline(deadline):
 def one_bin(rates, capacity, *, deadline=inf):
     """Enumerate legal count vectors in the supplied integer-rate order."""
     check_deadline(deadline)
-    if type(capacity) is not int or capacity <= 0 or not all(
+    rates = tuple(rates)
+    if not rates or type(capacity) is not int or capacity <= 0 or not all(
             type(rate) is int and 0 < rate <= capacity for rate in rates):
         raise ValueError("bin rates and capacity must be positive integers with rates at most capacity")
 
-    def visit(index, remaining, prefix):
+    profiles = []
+    counts = [0] * len(rates)
+    stack = [(capacity, 0)]
+    while stack:
         check_deadline(deadline)
-        if index == len(rates):
-            yield prefix
-            return
-        rate = rates[index]
-        for count in range(remaining // rate + 1):
-            yield from visit(index + 1, remaining - count * rate, (*prefix, count))
-
-    return tuple(visit(0, capacity, ()))
+        index = len(stack) - 1
+        remaining, count = stack[-1]
+        cost = count * rates[index]
+        if cost > remaining:
+            stack.pop()
+            continue
+        counts[index] = count
+        stack[-1] = (remaining, count + 1)
+        if index + 1 == len(rates):
+            profiles.append(tuple(counts))
+        else:
+            stack.append((remaining - cost, 0))
+    return tuple(profiles)
 
 
 def packings(bins, size, *, deadline=inf):
     """Map each feasible profile to one exact packing into size bins."""
     check_deadline(deadline)
+    if type(size) is not int or size < 0:
+        raise ValueError("bin count must be a nonnegative integer")
+    if size == 0:
+        dimension = len(next(iter(bins), ()))
+        return {(0,) * dimension: ()}
     result = {}
     for packing in combinations_with_replacement(bins, size):
         check_deadline(deadline)
@@ -66,6 +80,12 @@ def packings(bins, size, *, deadline=inf):
 
 def block_load(counts, rates):
     """Compute the block sum with counts aligned to the supplied rates."""
+    if len(counts) != len(rates):
+        raise ValueError("profile and rates must have the same length")
+    if not all(type(count) is int and count >= 0 for count in counts):
+        raise ValueError("profile counts must be nonnegative integers")
+    if not all(type(rate) is int and rate > 0 for rate in rates):
+        raise ValueError("block rates must be positive integers")
     degree = 0
     load = 0
     for rate, count in sorted(zip(rates, counts), reverse=True):

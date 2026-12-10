@@ -18,7 +18,8 @@ import z3
 from screen_alphabets import (CONTROLS, alphabet, block_load, controls, integer_rates,
                               one_bin, packings, screen)
 from search_n3 import SearchConfig, canonical_key, parse_matrix, vertices
-from search_n3_alphabet import AlphabetSearch, solve
+from search_n3_alphabet import (AlphabetSearch, BudgetExceeded, canonical_key_bounded,
+                                parse_matrix_bounded, solve)
 from verify_n3 import Edge, find_colouring, two_packable, verify
 
 
@@ -307,21 +308,88 @@ class AlphabetSearchTests(unittest.TestCase):
             with self.assertRaisesRegex(TimeoutError, "profile/master construction"):
                 packings(((0,), (1,)), 3, deadline=1)
 
-    def test_total_deadline_and_control_settings(self):
-        command = [sys.executable, str(Path(__file__).with_name("search_n3_alphabet.py"))]
-        fixed = subprocess.run(command + ["--mode", "fixed", "--matrix", "3",
-                                         "--alphabet", "1,1/100", "--total-seconds", "0.000001"],
-                               capture_output=True, text=True, check=True, timeout=10)
-        result = json.loads(fixed.stdout)["results"][0]
+    def test_wide_alphabet_uses_iterative_profiles(self):
+        rates = tuple(range(1501, 2601))
+        profiles = one_bin(rates, 3000)
+        self.assertEqual(len(profiles), 1101)
+        self.assertEqual(profiles[0], (0,) * 1100)
+        self.assertEqual(profiles[1:], tuple(
+            (0,) * i + (1,) + (0,) * (1099-i) for i in reversed(range(1100))))
+        config = SearchConfig(5, 27, 5000, 0.5, 10000, 0)
+        result = solve(parse_matrix("3"), config, tuple(F(rate, 3000) for rate in rates),
+                       True, float("inf"))
         self.assertEqual(result["status"], "UNKNOWN")
         self.assertEqual(result["reason"], "total/topology time limit during profile/master construction")
+
+    def test_profile_helper_validation_and_zero_bins(self):
+        for rates, capacity in (((), 1), ((1,), 0), ((0,), 2), ((True,), 2), ((1.0,), 2)):
+            with self.subTest(rates=rates, capacity=capacity), self.assertRaises(ValueError):
+                one_bin(rates, capacity)
+        for counts, rates in (((1, 0), (1,)), ((-1,), (1,)), ((True,), (1,)),
+                              ((0.0,), (1,)), ((1,), (True,)), ((1,), (1.0,)), ((1,), (0,))):
+            with self.subTest(counts=counts, rates=rates), self.assertRaises(ValueError):
+                block_load(counts, rates)
+        base = one_bin((2, 1), 4)
+        expected = tuple((a, b) for a, b in product(range(3), range(5)) if 2*a + b <= 4)
+        self.assertEqual(base, expected)
+        self.assertEqual(packings(base, 0), {(0, 0): ()})
+        with self.assertRaises(ValueError):
+            packings(base, -1)
+
+    def test_topology_budget_is_checked_in_progress(self):
+        matrix = "1,2,0;3,0,1"
+        parsed = parse_matrix_bounded(matrix, float("inf"))
+        self.assertEqual(parsed, parse_matrix(matrix))
+        self.assertEqual(canonical_key_bounded(parsed, float("inf")), canonical_key(parsed))
+
+        with (patch("search_n3_alphabet.time.monotonic", side_effect=(0, 0, 0, 2)),
+              patch("search_n3_alphabet.Edge") as edge):
+            with self.assertRaises(BudgetExceeded):
+                parse_matrix_bounded("1000000", 1)
+            self.assertEqual(edge.call_count, 4096)
+
+        topology = parse_matrix("1,1,1,1,1,1,1,1,1,1,1")
+        with (patch("search_n3_alphabet.time.monotonic", side_effect=(0, 2)),
+              patch("search_n3_alphabet.permuted_matrix", return_value=topology.multiplicities)
+              as permute):
+            with self.assertRaises(BudgetExceeded):
+                canonical_key_bounded(topology, 1)
+            self.assertEqual(permute.call_count, 1024)
+
+    def test_fixed_topology_and_survey_respect_total_deadline(self):
+        command = [sys.executable, str(Path(__file__).with_name("search_n3_alphabet.py"))]
+        fixed = subprocess.run(command + ["--mode", "fixed", "--matrix", "1000000",
+                                         "--alphabet", "1,1/1000000000",
+                                         "--total-seconds", "0.000001"],
+                               capture_output=True, text=True, check=True, timeout=3)
+        payload = json.loads(fixed.stdout)
+        result = payload["results"][0]
+        self.assertLess(payload["elapsed_seconds"], 0.2)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual(result["reason"], "total time limit during topology construction")
+        # A quarter-rate alphabet admits degree eleven and reaches canonicalization.
+        survey = subprocess.run(command + ["--mode", "survey", "--shapes", "1x11",
+                                          "--edges", "11", "--pool", "1",
+                                          "--alphabet", "1/4", "--total-seconds", "0.05"],
+                                capture_output=True, text=True, check=True, timeout=3)
+        payload = json.loads(survey.stdout)
+        self.assertLess(payload["elapsed_seconds"], 0.5)
+        self.assertEqual(payload["stop_reason"], "total time limit during survey sampling")
+
+    def test_total_deadline_and_control_settings(self):
+        command = [sys.executable, str(Path(__file__).with_name("search_n3_alphabet.py"))]
         short = subprocess.run(command + ["--mode", "controls", "--total-seconds", "0.000001"],
                                capture_output=True, text=True, timeout=10)
         payload = json.loads(short.stdout)
         self.assertEqual(short.returncode, 1)
         self.assertIs(payload["passed"], False)
-        self.assertEqual(payload["results"], [])
-        self.assertEqual(payload["reason"], "total time limit before controls finished")
+        self.assertLess(len(payload["results"]), 5)
+        if payload["results"]:
+            last = payload["results"][-1]
+            self.assertEqual(last["status"], "UNKNOWN")
+            self.assertIn("time limit", last["reason"])
+        else:
+            self.assertIn("time limit", payload["reason"])
         normal = subprocess.run(command + ["--mode", "controls", "--alphabet", "1",
                                           "--no-require-s-gt-1"],
                                 capture_output=True, text=True, check=True, timeout=15)

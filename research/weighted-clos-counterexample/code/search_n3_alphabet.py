@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter, defaultdict
 from dataclasses import replace
+from itertools import permutations
 import json
 from math import inf, isfinite
 from pathlib import Path
@@ -16,8 +17,54 @@ import z3
 
 from screen_alphabets import (alphabet, block_load, check_deadline, integer_rates,
                               normalize_alphabet, one_bin, packings)
+from search_cegar import Edge, Topology, permuted_matrix
 from search_n3 import (Candidate, N3CegarSearch, SearchConfig, canonical_key, parse_matrix,
                        random_connected_topology, vertices)
+
+
+class BudgetExceeded(TimeoutError):
+    pass
+
+
+def check_total_budget(deadline):
+    if time.monotonic() >= deadline:
+        raise BudgetExceeded
+
+
+def parse_matrix_bounded(text, deadline):
+    check_total_budget(deadline)
+    rows = [tuple(int(token) for token in row.split(",")) for row in text.split(";")]
+    columns = len(rows[0])
+    if not columns or any(len(row) != columns for row in rows):
+        raise ValueError("matrix rows must be nonempty and equal length")
+    multiplicities = tuple(value for row in rows for value in row)
+    if any(value < 0 for value in multiplicities):
+        raise ValueError("multiplicities must be non-negative")
+    edges = []
+    check_total_budget(deadline)
+    for cell, count in enumerate(multiplicities):
+        left, right = divmod(cell, columns)
+        for _ in range(count):
+            if len(edges) % 4096 == 0:
+                check_total_budget(deadline)
+            edges.append(Edge(len(edges), left, right))
+    check_total_budget(deadline)
+    return Topology(len(rows), columns, multiplicities, tuple(edges))
+
+
+def canonical_key_bounded(topology, deadline):
+    best = topology.multiplicities
+    visited = 0
+    for left in permutations(range(topology.left_count)):
+        for right in permutations(range(topology.right_count)):
+            if visited % 1024 == 0:
+                check_total_budget(deadline)
+            candidate = permuted_matrix(topology.multiplicities, topology.left_count,
+                                        topology.right_count, left, right)
+            best = min(best, candidate)
+            visited += 1
+    check_total_budget(deadline)
+    return best
 
 
 class AlphabetSearch(N3CegarSearch):
@@ -216,46 +263,56 @@ def survey(args, config, weights, deadline):
     buckets = []
     selected = []
     max_degree = 3 * (1 // min(weights))
-    for edge_count in args.edges:
-        for left, right in shapes:
-            pool = {}
-            attempts = 0
-            eligible = 0
-            for _ in range(args.pool):
-                if time.monotonic() >= deadline:
-                    break
-                topology = random_connected_topology(left, right, edge_count,
-                                                     args.max_multiplicity, generator)
-                attempts += 1
-                degrees = [len(topology.incident_edges(side, v)) for side, v in vertices(topology)]
-                if args.min_degree <= max(degrees) <= max_degree:
-                    eligible += 1
-                    pool[topology.multiplicities] = (sum(d >= args.min_degree for d in degrees),
-                                                     topology)
-            ranked = sorted(pool.values(), key=lambda item: (-item[0], item[1].multiplicities))
-            unique = {}
-            for score, topology in ranked:
-                unique.setdefault(canonical_key(topology), (score, topology))
-            bucket = dict(shape=f"{left}x{right}", edges=edge_count, sample_attempts=attempts,
-                          eligible_attempts=eligible, eligible_unique_labelled=len(pool),
-                          eligible_sample_isomorphism_classes=len(unique), selected=0)
-            for score, topology in list(unique.values())[:args.per_bucket]:
-                selected.append((score, topology))
-                bucket["selected"] += 1
-            buckets.append(bucket)
+    stop_reason = None
+    try:
+        for edge_count in args.edges:
+            for left, right in shapes:
+                pool = {}
+                attempts = 0
+                eligible = 0
+                for _ in range(args.pool):
+                    check_total_budget(deadline)
+                    topology = random_connected_topology(left, right, edge_count,
+                                                         args.max_multiplicity, generator)
+                    attempts += 1
+                    degrees = [len(topology.incident_edges(side, v)) for side, v in vertices(topology)]
+                    if args.min_degree <= max(degrees) <= max_degree:
+                        eligible += 1
+                        pool[topology.multiplicities] = (sum(d >= args.min_degree for d in degrees),
+                                                         topology)
+                check_total_budget(deadline)
+                ranked = sorted(pool.values(), key=lambda item: (-item[0], item[1].multiplicities))
+                unique = {}
+                for score, topology in ranked:
+                    key = canonical_key_bounded(topology, deadline)
+                    unique.setdefault(key, (score, topology))
+                bucket = dict(shape=f"{left}x{right}", edges=edge_count, sample_attempts=attempts,
+                              eligible_attempts=eligible, eligible_unique_labelled=len(pool),
+                              eligible_sample_isomorphism_classes=len(unique), selected=0)
+                for score, topology in list(unique.values())[:args.per_bucket]:
+                    selected.append((score, topology))
+                    bucket["selected"] += 1
+                buckets.append(bucket)
+    except BudgetExceeded:
+        stop_reason = "total time limit during survey sampling"
     results = []
     for score, topology in selected:
-        if time.monotonic() >= deadline:
+        if stop_reason is not None or time.monotonic() >= deadline:
+            stop_reason = stop_reason or "total time limit during survey search"
             break
         results.append(dict(solve(topology, config, weights, args.require_s_gt_1, deadline),
                             vertices_meeting_degree_threshold=score))
         if results[-1]["status"] == "SAT_WITNESS":
             break
-    return dict(topology_sampling_is_exhaustive=False, buckets=buckets,
-                selected=len(selected), unsearched=len(selected)-len(results), results=results)
+    payload = dict(topology_sampling_is_exhaustive=False, buckets=buckets,
+                   selected=len(selected), unsearched=len(selected)-len(results), results=results)
+    if stop_reason is not None:
+        payload["stop_reason"] = stop_reason
+    return payload
 
 
 def main():
+    started = time.monotonic()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", required=True, choices=("controls", "fixed", "survey"))
     parser.add_argument("--alphabet", default="9/12,6/12,4/12")
@@ -274,6 +331,7 @@ def main():
     parser.add_argument("--per-bucket", type=int, default=1)
     parser.add_argument("--max-multiplicity", type=int, default=9)
     args = parser.parse_args()
+    deadline = started + args.total_seconds
     if not all(isfinite(limit) for limit in (args.topology_seconds, args.total_seconds)):
         parser.error("time limits must be finite")
     if min(args.topology_seconds, args.total_seconds, args.solver_timeout_ms,
@@ -283,15 +341,18 @@ def main():
         parser.error("--matrix is required in fixed mode")
     config = SearchConfig(5, args.seed, args.solver_timeout_ms, args.topology_seconds,
                           args.max_iterations, 0)
-    started = time.monotonic()
-    deadline = started + args.total_seconds
     if args.mode == "controls":
         payload = controls(config, deadline)
     else:
         weights = alphabet(args.alphabet)
         if args.mode == "fixed":
-            payload = dict(results=[solve(parse_matrix(args.matrix), config, weights,
-                                          args.require_s_gt_1, deadline)])
+            try:
+                topology = parse_matrix_bounded(args.matrix, deadline)
+            except BudgetExceeded:
+                result = dict(status="UNKNOWN", reason="total time limit during topology construction")
+            else:
+                result = solve(topology, config, weights, args.require_s_gt_1, deadline)
+            payload = dict(results=[result])
         else:
             payload = survey(args, config, weights, deadline)
         payload.update(alphabet=list(map(str, weights)), require_s_gt_1=args.require_s_gt_1,
