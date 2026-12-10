@@ -94,6 +94,7 @@ def packings(bins, size, *, deadline=inf):
         raise ValueError("bin count must be a nonnegative integer")
     if size == 0:
         dimension = len(next(iter(bins), ()))
+        check_deadline(deadline)
         return {(0,) * dimension: ()}
     result = {}
     for packing in combinations_with_replacement(bins, size):
@@ -101,6 +102,7 @@ def packings(bins, size, *, deadline=inf):
         counts = tuple(map(sum, zip(*packing)))
         if counts not in result:
             result[counts] = packing
+    check_deadline(deadline)
     return result
 
 
@@ -124,10 +126,13 @@ def block_load(counts, rates):
 
 
 def expand_profile(profile, rates):
+    if len(profile) != len(rates):
+        raise ValueError("profile and rates must have the same length")
     return tuple(rate for rate, count in zip(rates, profile) for _ in range(count))
 
 
 def three_bin_profiles(bins):
+    bins = tuple(bins)
     pairs = {tuple(map(sum, zip(a, b))) for a, b in combinations_with_replacement(bins, 2)}
     return {tuple(map(sum, zip(pair, b))) for pair in pairs for b in bins}
 
@@ -191,6 +196,8 @@ def grid_alphabets(limit, size):
 
 
 def scan(limit, size=3):
+    if type(size) is not int or size < 2:
+        raise ValueError("alphabet size must be an integer of at least two")
     groups = defaultdict(list)
     counts = defaultdict(int)
     for weights in grid_alphabets(limit, size):
@@ -307,8 +314,14 @@ def rescreen_families(wave1):
     families = []
     counts = defaultdict(lambda: {"families": 0, "alphabets": 0})
     for family in wave1["survivor_families"]:
-        key = tuple(map(tuple, family["one_bin"]))
         members = family["alphabets"]
+        if not members:
+            raise ValueError("a one-bin family must contain at least one alphabet")
+        key = tuple(sorted(map(tuple, family["one_bin"])))
+        for member in members:
+            weights = tuple(map(Fraction, member))
+            if weights != normalize_alphabet(weights) or one_bin(*integer_rates(weights)) != key:
+                raise ValueError(f"alphabet {member} does not match the family's one-bin profiles")
         equivalent = divisible.get(key)
         if equivalent is not None:
             evidence = dict(method="divisible_light", representative=equivalent)

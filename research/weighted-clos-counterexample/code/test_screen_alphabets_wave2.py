@@ -1,17 +1,18 @@
 """Replay Wave 2 certificates and exercise both constructive reductions."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from fractions import Fraction as F
 from itertools import combinations, combinations_with_replacement, product
 import json
-from math import lcm
+from math import gcd, lcm
 from pathlib import Path
 from random import Random
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
-from screen_alphabets import scan
+from screen_alphabets import expand_profile, packings, rescreen_families, scan, three_bin_profiles
 from test_weighted_clos_n3 import incidence, konig
 from verify_n3 import Edge
 
@@ -33,6 +34,35 @@ def local_profiles(bins):
             for a, b, c in combinations_with_replacement(bins, 3)}
 
 
+def independent_four_rate_scan():
+    outcomes = Counter()
+    survivor_families = set()
+    for capacity in range(4, 13):
+        for rates in combinations(range(capacity, 0, -1), 4):
+            if gcd(capacity, *rates) != 1 or not 2 * rates[0] > capacity >= 2 * rates[-1]:
+                continue
+            bins, maximal = set(), []
+            for counts in product(*(range(capacity // r + 1) for r in rates)):
+                load = sum(r * n for r, n in zip(rates, counts))
+                if load <= capacity:
+                    bins.add(counts)
+                    if load + rates[-1] > capacity:
+                        maximal.append(counts)
+            # Extending each bin to a maximal bin cannot decrease a block maximum.
+            block = True
+            for counts in local_profiles(maximal):
+                edges = [r for r, n in zip(rates, counts) for _ in range(n)]
+                if sum(edges[::5]) > capacity:
+                    block = False
+                    break
+            light = [r for r in rates if 2 * r <= capacity]
+            divisible = all(a % b == 0 for a, b in zip(light, light[1:]))
+            outcomes[block, divisible] += 1
+            if not block and not divisible:
+                survivor_families.add(frozenset(bins))
+    return outcomes, len(survivor_families)
+
+
 def independent_saturated(edges, target, capacity):
     remaining = list(edges)
     remaining.remove(target)
@@ -51,8 +81,12 @@ def independent_saturated(edges, target, capacity):
 def replay_split(test, raw, certificate):
     weights = tuple(map(F, raw))
     capacity = lcm(*(w.denominator for w in weights))
+    rates = certificate["rates"]
+    test.assertTrue(rates and all(type(r) is int and 0 < r <= capacity for r in rates)
+                    and all(a > b for a, b in zip(rates, rates[1:])),
+                    "certificate rates must be strictly descending positive integers")
     test.assertEqual(certificate["capacity"], capacity)
-    test.assertEqual(certificate["rates"], [int(w * capacity) for w in weights])
+    test.assertEqual(rates, [int(w * capacity) for w in weights])
     intact = {}
     for counts in local_profiles(bin_vectors(raw)):
         edges = tuple(w for w, count in zip(weights, counts) for _ in range(count))
@@ -223,6 +257,43 @@ class Wave2Tests(unittest.TestCase):
     def test_wave1_regression(self):
         self.assertEqual(json.loads(json.dumps(scan(16))), json.loads(WAVE1.read_text()))
 
+    def test_replay_rejects_unsorted_forgery(self):
+        certificate = {
+            "capacity": 15,
+            "rates": [11, 4, 5],
+            "intact_profiles": [
+                [1, 0, 5], [1, 0, 6], [1, 1, 4], [1, 1, 5], [1, 1, 6],
+                [1, 2, 3], [1, 2, 4], [1, 2, 5], [1, 3, 2], [1, 3, 3], [1, 3, 4],
+                [2, 1, 3], [2, 2, 2], [2, 2, 3],
+            ],
+            "bounds": {"4": {"saturated": 1, "opposite": 3},
+                       "5": {"saturated": 1, "opposite": 3}},
+            "possible_rejected_weights": [4, 5],
+            "certified": True,
+        }
+        with self.assertRaisesRegex(AssertionError, "strictly descending positive integers"):
+            replay_split(self, ("11/15", "4/15", "5/15"), certificate)
+
+    def test_rescreen_rejects_invalid_families(self):
+        bins = sorted(bin_vectors(("1", "1/2", "1/4")))
+        for members in ([], [["13/16", "7/16", "3/16"]],
+                        [["1", "1/2", "1/4"], ["13/16", "7/16", "3/16"]]):
+            with self.subTest(members=members), self.assertRaises(ValueError):
+                rescreen_families({"survivor_families": [{"one_bin": bins, "alphabets": members}]})
+
+    def test_direct_call_helpers(self):
+        bins = ((0, 0), (1, 0), (0, 1))
+        self.assertEqual(three_bin_profiles(iter(bins)), three_bin_profiles(bins))
+        with self.assertRaisesRegex(ValueError, "same length"):
+            expand_profile((1, 2), (4,))
+        for size in (0, 1, 2.0, True):
+            with self.subTest(size=size), self.assertRaises(ValueError):
+                scan(4, size=size)
+        self.assertEqual(scan(2, size=2)["alphabets"], 1)
+        with patch("screen_alphabets.time.monotonic", side_effect=[0, 2]):
+            with self.assertRaises(TimeoutError):
+                packings(iter(()), 3, deadline=1)
+
     def test_wave2_controls_and_named_certificates(self):
         raw = subprocess.check_output([sys.executable, ROOT / "code/screen_alphabets.py",
                                        "--mode", "wave2-controls"])
@@ -248,6 +319,22 @@ class Wave2Tests(unittest.TestCase):
                                  min(violating_degrees, default=None))
         self.assertEqual(json.loads(json.dumps(scan(12, size=4))), targets["bounded_scan"])
 
+    def test_independent_four_rate_summary(self):
+        outcomes, families = independent_four_rate_scan()
+        self.assertEqual(outcomes, {(True, False): 122, (False, True): 554,
+                                    (True, True): 142, (False, False): 378})
+        self.assertEqual(sum(outcomes.values()), 1196)
+        self.assertEqual(families, 217)
+        bounded = json.loads((CATALOG / "four-weight-targets.json").read_text())["bounded_scan"]
+        self.assertEqual(bounded["alphabets"], sum(outcomes.values()))
+        self.assertEqual(bounded["counts"], {
+            "ELIMINATED_BLOCK5": outcomes[True, False],
+            "ELIMINATED_DIVISIBLE_LIGHT": outcomes[False, True],
+            "ELIMINATED_BOTH": outcomes[True, True],
+            "SURVIVES": outcomes[False, False],
+        })
+        self.assertEqual(len(bounded["survivor_families"]), families)
+
     def assert_divisible_equivalent(self, representative, bins):
         self.assertEqual(bin_vectors(representative), bins)
         light = [w for w in map(F, representative) if w <= F(1, 2)]
@@ -260,6 +347,7 @@ class Wave2Tests(unittest.TestCase):
         self.assertEqual(len(original), 88)
         self.assertEqual(len(catalog["families"]), len(original))
         counts = defaultdict(lambda: {"families": 0, "alphabets": 0})
+        eliminated = {}
         for entry, family in zip(catalog["families"], original, strict=True):
             self.assertEqual(family, {key: entry[key] for key in family})
             bins = set(map(tuple, entry["one_bin"]))
@@ -276,6 +364,21 @@ class Wave2Tests(unittest.TestCase):
                 self.assertIs(entry["certificate"]["certified"], True)
             else:
                 self.assertEqual(method, "survives")
+                continue
+            eliminated[tuple(entry["alphabets"][0])] = (
+                method, len(entry["alphabets"]), tuple(entry["representative"]),
+            )
+        self.assertEqual(eliminated, {
+            ("1", "1/2", "1/3"): ("split_greedy", 42, ("1", "1/2", "1/3")),
+            ("1", "4/11", "3/11"): ("split_greedy", 7, ("1", "4/11", "3/11")),
+            ("1", "1/3", "4/15"): ("split_greedy", 4, ("1", "1/3", "4/15")),
+            ("1", "5/12", "1/4"): ("divisible_light", 10, ("1", "1/2", "1/4")),
+        })
+        self.assertEqual(dict(counts), {
+            "split_greedy": {"families": 3, "alphabets": 53},
+            "divisible_light": {"families": 1, "alphabets": 10},
+            "survives": {"families": 84, "alphabets": 195},
+        })
         self.assertEqual(dict(counts), catalog["counts"])
 
 
