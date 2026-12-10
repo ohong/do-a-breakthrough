@@ -39,3 +39,11 @@ cd szymanski-conjecture
 results=results/2026-07-23-exact-routing
 python3 code/independent_verify.py certificates "$results" --output "$work/certificates.json"
 cmp "$results/audit-certificate-verification.json" "$work/certificates.json"
+
+results=results/2026-12-09-slack-eight
+(cd "$results" && shasum -a 256 -c manifest.sha256)
+python3 -B code/slack_eight.py --output "$work/slack-eight-orbits.json"
+cmp "$results/orbits-and-certificates.json" "$work/slack-eight-orbits.json"
+python3 -B code/audit_slack_eight.py "$results/orbits-and-certificates.json" --output "$work/slack-eight-audit.json"
+cmp "$results/independent-audit.json" "$work/slack-eight-audit.json"
+python3 -B -m unittest discover -s code -p 'test_slack_eight.py' -v
