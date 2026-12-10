@@ -1,6 +1,6 @@
 # Blocked handoff: Szymanski's Conjecture
 
-Integration date: 2026-07-23
+Integration date: 2026-12-09
 
 ## Outcome
 
@@ -36,6 +36,12 @@ shortest-path strengthening, which is already false, or a non-bijective
    proof was not retrieved. It is therefore source-pending under the strict
    primary-source contract, and no novelty claim is made.
 
+5. [Slack eight](notes/slack-eight.md) proves directed-arc-disjoint shortest
+   routing for every \(\sigma=A_d\circ\tau\) with \(\Delta(\tau)\le8\).
+   The proof reduces to 842 certified local orbits in dimensions 1–4 and
+   uses an independent stdlib-only audit. The finite certificate proof
+   removes the external low-dimensional dependency for this class.
+
 ## Repairs that must be retained
 
 - In the path-order cycle criterion, reverse the relevant terminal subpath,
@@ -58,19 +64,16 @@ shortest-path strengthening, which is already false, or a non-bijective
 - Constructing and packing arbitrary ordered trails for multiple cycles is
   theorem-strength.
 - Naive factor composition can reuse directed arcs, already on Q1.
-- The next possible slack obstruction is \(\Delta=8\). The active-coordinate
-  reduction stops there because a mechanical extension would require the
-  false strong Q4 statement.
+- The next uncovered slack is \(\Delta=10\). Coordinate balance allows
+  five active coordinates at that displacement.
 
-## Final bounded-probe outcome
+## Single-(d+2)-cycle result
 
-The single-\((d+2)\)-cycle probe ended **blocked**, not proved or refuted.
-`notes/d-plus-two-probe.md` records the exact missing paired-branch lemma.
-The ordinary fan lemma does not ensure that a prescribed terminal-avoiding
-path can coexist with the other \(d-1\) terminal branches, and contracting
-that path does not preserve the required connectivity. A simpler one-bridge
-split is refuted by an explicit \(Q_3\) terminal order, but that refutes only
-the construction.
+`notes/d-plus-two-theorem.md` gives the argument for all dimensions and maps
+the independently checked base cases to the saved evidence. The prescribed-pair
+Q3 obstruction from the follow-up is retained as a regression. Rotation is
+sufficient for the construction. Novelty status is `no-prior-art-checked` and
+the argument requires expert review.
 
 ## Re-entry commands
 

@@ -1,6 +1,6 @@
 # Research ledger
 
-Last integrated: 2026-07-23
+Last integrated: 2026-12-09
 
 Labels: `literature`, `proved/audited`, `source-pending`, `tested/audited`,
 `refuted`, `repaired`, `unverified`, `frontier`, or `blocked`.
@@ -31,6 +31,7 @@ primary-source requirement.
 | T5 | Single nontrivial cycles of length \(2\le k\le d+1\) are routable. | proved/audited after repair | `notes/solver-theory.md` B3--B5; the fan paths must pairwise meet only at the hub. |
 | T6 | Conditional portal and Beneš split lemmas, ordered-trail formulation, translations, direct products, and skew products. | proved/audited where conditional | `notes/solver-theory.md`, `notes/coordinator-observations.md`, and `notes/theory-audit.md`. None supplies universal induction. |
 | T7 | Every \(\sigma\) with \(\Delta=d2^d-\sum_x h(x,\sigma(x))\le6\) has a directed-arc-disjoint shortest routing. | proved/audited; source-pending | `notes/slack-six.md` and `notes/slack-six-audit.md`. Uses the strong \(Q_p\), \(p\le3\), result explicitly reported by Baudon--Fertin--Havel (2001); the original Szymanski (1989) proof was not retrieved. No novelty claim. |
+| T8 | Every \(\sigma=A_d\circ\tau\) with \(\Delta(\tau)\le8\) has a directed-arc-disjoint shortest routing. | finite certificate proof, independently audited | [Proof](notes/slack-eight.md) and [842 checked orbit witnesses](results/2026-12-09-slack-eight/manifest.md). |
 
 ## Computation
 
@@ -69,14 +70,11 @@ primary-source requirement.
 - `blocked`: universal fractional feasibility and, separately,
   fractional-to-integral rounding.
 - `blocked`: packing arbitrary ordered trails for multiple permutation cycles.
-- `frontier`: the next possible slack obstruction is \(\Delta=8\). The active-
-  coordinate proof for \(\Delta\le6\) would require the false strong Q4
-  statement if extended mechanically, so a new idea is needed.
-- `blocked`: the first uncovered single-cycle case, a single
-  \((d+2)\)-cycle. The paired-branch construction needs a prescribed
-  terminal-avoiding path plus \(d-1\) disjoint terminal branches; the ordinary
-  fan lemma does not provide this, and contracting the prescribed path does
-  not preserve the needed connectivity. A simpler one-bridge split is
-  refuted by the explicit \(Q_3\) order in `notes/d-plus-two-probe.md`.
+- `frontier`: the next uncovered slack is \(\Delta=10\). Instances there can
+  have five active coordinates.
+- `proved/audited`: the single-\((d+2)\)-cycle class (\(d\ge2\)). See
+  `notes/d-plus-two-theorem.md` for the proof, preserved \(Q_3\)
+  prescribed-pair obstruction, and certificate map. Novelty status is
+  `no-prior-art-checked`. Expert review is pending.
 
 No entry in this ledger proves or disproves Szymanski’s Conjecture.

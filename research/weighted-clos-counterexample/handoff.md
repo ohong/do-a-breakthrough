@@ -23,9 +23,9 @@ open finite target is:
 > weights pack into three unit bins at every vertex but whose edges admit no
 > five-colour weighted edge-colouring.
 
-Ngo–Vu's bound \(m(n,2)\le\lceil3n/2\rceil\) excludes topologies with
-both sides of size at most two. Corollaries 5.2–5.3 use
-\(r=\max(r_1,r_2)\), so \(2\times q\) with \(q\ge3\) remains eligible.
+The Wave 2 two-row argument gives \(2n-1\) colours whenever either
+side has at most two vertices. Both sides of a counterexample must
+therefore have at least three vertices.
 
 ## What was proved in this run
 
@@ -95,7 +95,7 @@ The [alphabet reductions](notes/alphabet-reductions.md) recover the known
 mixed two-rate and all-light bounds and give the block-of-five criterion.
 Every counterexample requires a vertex with \(S>1\). Exact enumeration
 eliminates A1–A5 by block maxima and B1–B3 by light divisibility. The
-selected survivors are \(\{9,6,4\}/12\) and \(\{13,7,3\}/16\), with
+Wave 1 selected survivors were \(\{9,6,4\}/12\) and \(\{13,7,3\}/16\), with
 minimum violating degrees six and eleven.
 
 | Run | Scope | Searched | UNSAT_TOPOLOGY | UNKNOWN | SAT_WITNESS |
@@ -108,6 +108,17 @@ The [experiment manifest](results/2026-12-09-three-weight-cegar/manifest.md)
 gives unfiltered and filtered denominators, pilot runs, commands, and each
 solver limit. The [independent verifier](code/verify_n3.py) accepted the
 synthetic two-colour calibration. The production search emitted zero witnesses.
+
+## Wave 2 screening, 2026-12-09
+
+The [Wave 2 reductions](notes/wave2-reductions.md) give the two-row
+argument for arbitrary weights and the split-and-greedy certificate for
+G2 and F1. Independent replay validates four eliminated Wave 1 families
+with 63 alphabets, leaving 84 families with 195 alphabets. The compact
+search targets are \(\{11,5,4\}/15\) and \(\{11,8,5,4\}/15\), both
+with minimum violating degree six. The degree-eleven targets remain
+\(\{13,7,3\}/16\) and \(\{13,9,7,3\}/16\).
+[Screening catalog](results/2026-12-09-wave2-screening/manifest.md)
 
 ## First remaining blocker
 
