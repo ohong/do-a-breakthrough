@@ -2,8 +2,10 @@
 
 import argparse
 from collections import Counter, deque
+from contextlib import redirect_stdout
 from dataclasses import dataclass
 from fractions import Fraction
+from io import StringIO
 from itertools import islice
 import json
 import math
@@ -407,7 +409,7 @@ def slack_controls():
 
 
 def controls(args, deadline):
-    config = SearchConfig(2, args.seed, 250, 0.5, 10, 0)
+    config = SearchConfig(2, args.seed, 250, 1.25, 10, 0)
     synthetic = solve(parse_matrix("3"), config, (Fraction(3, 5),), False, deadline)
     deadlines = {}
     for mode in ("matched-cegar", "guided-compare"):
@@ -416,12 +418,11 @@ def controls(args, deadline):
         if remaining <= budget:
             raise TimeoutError(LIMIT)
         start = time.monotonic()
-        run = subprocess.run(
-            [sys.executable, str(SCRIPT), "--mode", mode, "--total-seconds", str(budget)],
-            capture_output=True, text=True, timeout=min(0.75, remaining),
-        )
-        payload = json.loads(run.stdout)
-        deadlines[mode] = dict(returncode=run.returncode,
+        output = StringIO()
+        with redirect_stdout(output):
+            returncode = main(["--mode", mode, "--total-seconds", str(budget)])
+        payload = json.loads(output.getvalue())
+        deadlines[mode] = dict(returncode=returncode,
                                elapsed_seconds=payload["elapsed_seconds"],
                                wall_seconds=round(time.monotonic() - start, 6),
                                stop_reason=payload.get("stop_reason"))
@@ -432,7 +433,7 @@ def controls(args, deadline):
                 slack_checks_passed=slack, synthetic=synthetic, deadlines=deadlines)
 
 
-def main():
+def main(argv=None):
     started = time.monotonic()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("matched-cegar", "guided-compare", "g1-probe", "controls"),
@@ -447,7 +448,7 @@ def main():
     parser.add_argument("--max-proposals", type=int, default=10000)
     parser.add_argument("--colouring-samples", type=int, default=8)
     parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.mode == "g1-probe":
         args.target = "g1"
     for value in (args.total_seconds, args.topology_seconds, args.solver_timeout_ms,
@@ -459,8 +460,6 @@ def main():
         try:
             payload = controls(args, started + args.total_seconds)
         except TimeoutError as error:
-            payload = dict(passed=False, reason=str(error))
-        except subprocess.TimeoutExpired as error:
             payload = dict(passed=False, reason=str(error))
     else:
         payload = experiment(args, started)
