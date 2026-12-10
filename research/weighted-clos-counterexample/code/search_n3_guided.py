@@ -58,6 +58,8 @@ class Profiles:
                 for edges in incident]
 
     def valid(self, incident, rates):
+        if any(rate not in self.rates for rate in rates):
+            return False
         local = self.local_profiles(incident, rates)
         return (all(counts in self.three for counts in local)
                 and any(counts not in self.two for counts in local)
@@ -228,26 +230,32 @@ def check_candidate(search, candidate, deadline):
     if not local_ok:
         raise RuntimeError(reason)
     found, nodes, _ = search._exhaustive_colouring(candidate, deadline)
+    if found is None:
+        return "UNKNOWN", "exhaustive exact checker timed out after SMT UNSAT", {}
+    if found:
+        raise RuntimeError("exact verifier found a colouring after Z3 UNSAT")
     witness = search._witness(candidate, exact_vertices, 0, 0, nodes)
     with tempfile.TemporaryDirectory() as scratch:
         path = Path(scratch) / "witness.json"
         path.write_text(json.dumps(witness))
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return "UNKNOWN", "topology time limit before standalone verification", {}
         try:
             check = subprocess.run(
                 [sys.executable, str(SCRIPT.with_name("verify_n3.py")), str(path)],
-                capture_output=True, text=True, timeout=max(0, deadline - time.monotonic()),
+                capture_output=True, text=True, timeout=remaining,
             )
         except subprocess.TimeoutExpired:
             return "UNKNOWN", "standalone verifier timed out", {}
-    verification = json.loads(check.stdout)
-    if found is True or verification.get("colouring") is not None:
-        raise RuntimeError("exact verifier found a colouring after Z3 UNSAT")
-    if check.returncode not in (0, 2):
-        raise RuntimeError(f"standalone verifier rejected candidate: {check.stdout}{check.stderr}")
-    if found is None:
-        return "UNKNOWN", "exhaustive exact checker timed out after SMT UNSAT", {}
-    if check.returncode == 2:
+    if check.returncode == 2 and check.stdout.strip():
         return "UNKNOWN", check.stdout.strip(), {}
+    if check.returncode:
+        raise RuntimeError(f"standalone verifier exited {check.returncode}: "
+                           f"{check.stdout}{check.stderr}")
+    verification = json.loads(check.stdout)
+    if verification.get("colouring") is not None:
+        raise RuntimeError("exact verifier found a colouring after Z3 UNSAT")
     if verification.get("valid_counterexample") is not True:
         raise RuntimeError("standalone verifier did not confirm non-colourability")
     return "SAT_WITNESS", "both exact verifiers confirmed Z3 UNSAT", dict(
@@ -255,8 +263,11 @@ def check_candidate(search, candidate, deadline):
     )
 
 
-def guided_arm(topology, profiles, initial, omitted, guided, args, config, deadline):
+def guided_arm(topology, profiles, initial, omitted, guided, args, config,
+               nominal_seconds, total_deadline):
     started = time.monotonic()
+    arm_deadline = started + nominal_seconds
+    deadline = min(arm_deadline, total_deadline)
     generator = random.Random(args.seed)
     incident = incidents(topology)
     current = initial
@@ -270,7 +281,10 @@ def guided_arm(topology, profiles, initial, omitted, guided, args, config, deadl
     hits = []
     proposals = 0
     empty_samples = 0
-    stop = "proposal limit"
+    scores_with_common_empty_colour = 0
+    candidate_pending = False
+    stop = "exhausted"
+    limit_detail = None
     try:
         for index in range(args.max_proposals):
             check_time(deadline)
@@ -281,6 +295,7 @@ def guided_arm(topology, profiles, initial, omitted, guided, args, config, deadl
             if rates is None or rates in visited:
                 continue
             visited.add(rates)
+            candidate_pending = True
             rate_counts[len(set(rates))] += 1
             weights = tuple(Fraction(rate, profiles.capacity) for rate in rates)
             samples = sample_colourings(topology, rates, profiles.capacity, omitted, order,
@@ -291,10 +306,12 @@ def guided_arm(topology, profiles, initial, omitted, guided, args, config, deadl
             best_so_far = best is None or (score is not None and score < best)
             if score is not None:
                 slack_counts[score] += 1
+                scores_with_common_empty_colour += score == 1 - weights[omitted]
                 if best_so_far:
                     best = score
                 if score >= 0:
                     outcomes["HEURISTIC_COLOURABLE"] += 1
+                    candidate_pending = False
             if score is None or score < 0 or best_so_far:
                 if search is None:
                     search = AlphabetSearch(topology, config, profiles.weights, deadline=deadline)
@@ -304,11 +321,12 @@ def guided_arm(topology, profiles, initial, omitted, guided, args, config, deadl
                 oracle[status] += 1
                 if score is None or score < 0:
                     outcomes[status] += 1
+                    candidate_pending = False
                 if status == "UNKNOWN":
                     unknown[reason] += 1
                 if status == "SAT_WITNESS":
                     hits.append(dict(reason=reason, **details))
-                    stop = "verified witness"
+                    stop = "verified_witness"
                     break
             if not guided or current_score is None or (score is not None and score <= current_score):
                 current, current_score = rates, score
@@ -317,15 +335,21 @@ def guided_arm(topology, profiles, initial, omitted, guided, args, config, deadl
                 current = generator.choice(tuple(history))
                 current_score = None
     except TimeoutError as error:
-        stop = str(error)
-        outcomes["UNKNOWN"] += 1
-        unknown[stop] += 1
+        limit_detail = str(error)
+        stop = "total_time_limit" if total_deadline < arm_deadline else "arm_time_limit"
+        if candidate_pending:
+            outcomes["UNKNOWN"] += 1
+            unknown[limit_detail] += 1
     return dict(arm="guided" if guided else "unguided", proposals=proposals,
-                distinct_candidates=len(visited), empty_samples=empty_samples, rate_usage=dict(sorted(rate_counts.items())),
+                distinct_candidates=len(visited), empty_samples=empty_samples,
+                rate_usage=dict(sorted(rate_counts.items())),
                 sampled_slack={str(k): v for k, v in sorted(slack_counts.items())},
+                completed_scores=sum(slack_counts.values()),
+                scores_with_common_empty_colour=scores_with_common_empty_colour,
                 min_slack=None if best is None else str(best), oracle_calls=sum(oracle.values()),
                 oracle_statuses=dict(oracle), candidate_statuses=dict(outcomes),
-                unknown_reasons=dict(unknown), witnesses=hits, stop_reason=stop,
+                unknown_reasons=dict(unknown), witnesses=hits, arm_stop_reason=stop,
+                arm_limit_detail=limit_detail, nominal_seconds=nominal_seconds,
                 elapsed_seconds=round(time.monotonic() - started, 6))
 
 
@@ -348,9 +372,10 @@ def experiment(args, started):
     exact = args.mode in ("matched-cegar", "g1-probe")
     guided = args.mode in ("guided-compare", "g1-probe")
     slots = len(selected) * len(names) * (int(exact) + 2 * int(guided))
-    slot = max(0, deadline - time.monotonic() - 0.01) / max(1, slots)
+    available = max(0, deadline - time.monotonic() - 0.01)
+    slot = available * (0.9 if guided else 1) / max(1, slots)
     result["seconds_per_slot"] = slot
-    for selection in selected:
+    for topology_index, selection in enumerate(selected):
         topology = selection.topology
         tag = topology.topology_id
         result["topologies"].append(dict(topology_id=tag, stratum=selection.stratum,
@@ -366,23 +391,29 @@ def experiment(args, started):
                          if time.monotonic() < end else dict(status="UNKNOWN", reason=LIMIT))
                 result["results"].append(dict(entry, alphabet=name, phase="cegar", topology_id=tag))
             if guided:
+                run_order = (["guided", "unguided"] if topology_index % 2 == 0
+                             else ["unguided", "guided"])
+                pair = dict(phase="comparison", alphabet=name, topology_id=tag,
+                            run_order=run_order, incomplete_due_to_total_budget=False)
+                result["results"].append(pair)
                 seeds = anchored_seeds(topology, profile, random.Random(args.seed))
                 initial = next(seeds, None) if time.monotonic() < deadline else None
                 if initial is None:
-                    reason = LIMIT if time.monotonic() >= deadline else "no valid anchored seed"
-                    result["results"].append(dict(status="UNKNOWN", reason=reason, phase="comparison",
-                                                  alphabet=name, topology_id=tag))
+                    expired = time.monotonic() >= deadline
+                    pair.update(status="UNKNOWN", reason=LIMIT if expired else "no valid anchored seed",
+                                incomplete_due_to_total_budget=expired)
                     continue
                 omitted = max(range(topology.edge_count), key=initial.__getitem__)
-                arms = {}
-                # Alternate the run order to reduce systematic warm-up effects.
-                for use_guidance in ((True, False) if len(result["results"]) % 2 == 0 else (False, True)):
-                    end = min(deadline, time.monotonic() + slot)
-                    arm = guided_arm(topology, profile, initial, omitted, use_guidance,
-                                     args, config, end)
-                    arms[arm["arm"]] = arm
-                result["results"].append(dict(phase="comparison", alphabet=name, topology_id=tag,
-                                              initial_rates=initial, omitted_edge=omitted, **arms))
+                pair.update(initial_rates=initial, omitted_edge=omitted)
+                for arm_name in run_order:
+                    if time.monotonic() >= deadline:
+                        pair["incomplete_due_to_total_budget"] = True
+                        break
+                    arm = guided_arm(topology, profile, initial, omitted, arm_name == "guided",
+                                     args, config, slot, deadline)
+                    pair[arm_name] = arm
+                    if arm["arm_stop_reason"] == "total_time_limit":
+                        pair["incomplete_due_to_total_budget"] = True
     return result
 
 
