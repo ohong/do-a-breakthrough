@@ -10,6 +10,7 @@ cardinality constraints) instead of the original arithmetic-flow encoding.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import itertools
 import json
 import random
@@ -169,21 +170,23 @@ def _check_calibration(cases: dict[str, dict[str, Any]], require_full: bool) -> 
     if not require_full:
         return
 
-    # Q3 and Q4 repeat each structured input in both modes. Q5 is unrestricted.
+    # From 2026-07-23-exact-routing/summary.json, sorted by case name within
+    # each dimension. Pin only (name, dimension, permutation, shortest_only)
+    # so solver outcomes, witnesses, timings and file formatting can vary.
+    expected_digests = {
+        3: "ac12f2448843ca00c0129c3b45255af301ad5288c6a2aa9cefd2a63987d48222",
+        4: "c672446f4b3b3f64a22032ec72a94b9e1690b3f4003fd8e9cb7201866639a307",
+        5: "3c52c2a212b8beeecf7ee35aaae1be8f8420b120b78238f329ee8cb83b45182b",
+    }
     remaining = actual - exhaustive
-    for dimension, count in ((3, 6), (4, 6), (5, 8)):
-        base = {
-            (name, d, perm, shortest) for name, d, perm, shortest in remaining
-            if d == dimension and not shortest
-        }
-        if len(base) != count or len({case[2] for case in base}) != count:
-            raise ValueError(f"expected {count} distinct unrestricted Q{dimension} cases")
-        remaining -= base
-        if dimension in (3, 4):
-            paired = {(name + "-shortest", d, perm, True) for name, d, perm, _ in base}
-            if paired - remaining:
-                raise ValueError(f"missing or incorrect Q{dimension} shortest-path controls")
-            remaining -= paired
+    for dimension, expected in expected_digests.items():
+        group = {case for case in remaining if case[1] == dimension}
+        encoded = json.dumps(sorted(group), separators=(",", ":")).encode()
+        if hashlib.sha256(encoded).hexdigest() != expected:
+            raise ValueError(
+                f"Q{dimension} calibration names, permutations or modes differ from the saved batch"
+            )
+        remaining -= group
     if remaining:
         raise ValueError(f"unexpected calibration case: {min(remaining)[0]}")
 

@@ -102,9 +102,10 @@ reports to the temporary directory printed below.
 )
 ```
 
-Both `cmp` commands should be silent. The calibration check covers every
-permutation of Q1 and Q2 in both modes, six distinct inputs each for Q3 and Q4
-in both modes, and eight distinct unrestricted Q5 inputs. The first report
+Both `cmp` commands should be silent. The calibration check matches case names,
+permutations and modes against all 84 original inputs. It covers every
+permutation of Q1 and Q2 in both modes, the six recorded inputs each for Q3
+and Q4 in both modes, and the eight unrestricted Q5 inputs. The first report
 counts the 83 original SAT certificates. The verifier checks the separate Q5
 witness without changing those counts. The slack-six audit checks 961 certificates.
 
