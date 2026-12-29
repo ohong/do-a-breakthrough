@@ -393,13 +393,40 @@ def randomized_shortest_path_search(
     This is deliberately only a constructive sub-search.  A returned witness
     proves unrestricted routability; exhaustion says nothing about it.
     """
+    started = monotonic()
+    deadline = started + timeout_seconds
     permutation = _validate_permutation(dimension, permutation)
     order = 1 << dimension
+    trials = 0
+    best_assigned = 0
+    metadata = {
+        "method": "randomized whole-shortest-path packing with dynamic MRV",
+        "dimension": dimension,
+        "permutation": permutation,
+        "shortest_only": True,
+        "timeout_seconds": timeout_seconds,
+        "seed": seed,
+    }
+
+    def inconclusive() -> dict[str, Any]:
+        return {
+            **metadata,
+            "elapsed_seconds": monotonic() - started,
+            "trials": trials,
+            "best_assigned_sources": best_assigned,
+            "status": "inconclusive",
+            "interpretation": "bounded heuristic exhaustion is not an UNSAT result",
+        }
+
+    # Even one source can have factorially many shortest paths.
+    batch_size = 128
     path_options: dict[int, list[tuple[int, ...]]] = {}
     for source, target in enumerate(permutation):
         differing = [bit for bit in range(dimension) if (source ^ target) & (1 << bit)]
         options: list[tuple[int, ...]] = []
         for bit_order in itertools.permutations(differing):
+            if len(options) % batch_size == 0 and monotonic() >= deadline:
+                return inconclusive()
             path = [source]
             for bit in bit_order:
                 path.append(path[-1] ^ (1 << bit))
@@ -407,25 +434,31 @@ def randomized_shortest_path_search(
         path_options[source] = options or [(source,)]
 
     rng = random.Random(seed)
-    started = monotonic()
-    trials = 0
-    best_assigned = 0
     active = [source for source in range(order) if source != permutation[source]]
-    while monotonic() - started < timeout_seconds:
+    while monotonic() < deadline:
         trials += 1
         used: set[tuple[int, int]] = set()
         selected: dict[int, tuple[int, ...]] = {
             source: (source,) for source in range(order) if source == permutation[source]
         }
         pending = set(active)
+        best_assigned = max(best_assigned, len(selected))
         while pending:
             viable_by_source: dict[int, list[tuple[int, ...]]] = {}
+            arc_frequency: Counter[tuple[int, int]] = Counter()
             for source in pending:
-                viable = [
-                    path
-                    for path in path_options[source]
-                    if all(arc not in used for arc in zip(path, path[1:]))
-                ]
+                options = path_options[source]
+                viable = []
+                for start in range(0, len(options), batch_size):
+                    if monotonic() >= deadline:
+                        return inconclusive()
+                    batch = [
+                        path
+                        for path in options[start:start + batch_size]
+                        if all(arc not in used for arc in zip(path, path[1:]))
+                    ]
+                    viable.extend(batch)
+                    arc_frequency.update(arc for path in batch for arc in zip(path, path[1:]))
                 if not viable:
                     viable_by_source = {}
                     break
@@ -440,52 +473,38 @@ def randomized_shortest_path_search(
             # Prefer a random candidate from the least frequently available
             # directed arcs, retaining random restarts rather than claiming
             # completeness for this path-selection search.
-            arc_frequency: Counter[tuple[int, int]] = Counter(
-                arc
-                for paths in viable_by_source.values()
-                for path in paths
-                for arc in zip(path, path[1:])
-            )
-            candidates.sort(
-                key=lambda path: (
-                    sum(arc_frequency[arc] for arc in zip(path, path[1:])),
+            best_score = None
+            for index, candidate in enumerate(candidates):
+                if index % batch_size == 0 and monotonic() >= deadline:
+                    return inconclusive()
+                score = (
+                    sum(arc_frequency[arc] for arc in zip(candidate, candidate[1:])),
                     rng.random(),
                 )
-            )
-            path = candidates[0]
-            selected[source] = path
-            used.update(zip(path, path[1:]))
+                if best_score is None or score < best_score:
+                    best_score = score
+                    chosen = candidate
+            if monotonic() >= deadline:
+                return inconclusive()
+            selected[source] = chosen
+            used.update(zip(chosen, chosen[1:]))
             pending.remove(source)
-        best_assigned = max(best_assigned, len(selected))
+            best_assigned = max(best_assigned, len(selected))
         if not pending:
             paths = {str(source): list(selected[source]) for source in range(order)}
             rendered: dict[str, Any] = {
-                "method": "randomized whole-shortest-path packing with dynamic MRV",
-                "dimension": dimension,
-                "permutation": permutation,
-                "shortest_only": True,
-                "timeout_seconds": timeout_seconds,
-                "seed": seed,
-                "elapsed_seconds": monotonic() - started,
+                **metadata,
                 "trials": trials,
                 "status": "sat",
                 "paths": paths,
             }
             verify_certificate(rendered)
+            finished = monotonic()
+            if finished >= deadline:
+                return inconclusive()
+            rendered["elapsed_seconds"] = finished - started
             return rendered
-    return {
-        "method": "randomized whole-shortest-path packing with dynamic MRV",
-        "dimension": dimension,
-        "permutation": permutation,
-        "shortest_only": True,
-        "timeout_seconds": timeout_seconds,
-        "seed": seed,
-        "elapsed_seconds": monotonic() - started,
-        "trials": trials,
-        "best_assigned_sources": best_assigned,
-        "status": "inconclusive",
-        "interpretation": "bounded heuristic exhaustion is not an UNSAT result",
-    }
+    return inconclusive()
 
 
 def main() -> int:
