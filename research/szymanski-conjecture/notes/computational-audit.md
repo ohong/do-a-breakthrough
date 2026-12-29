@@ -69,12 +69,9 @@ adjacency, checks the permutation and redundant distance/capacity metadata,
 checks every endpoint and fixed point, checks simplicity and (where declared)
 shortestness, and rejects every repeated directed arc.
 
-Command, from `research/szymanski-conjecture/code/`:
-
-```sh
-python3 independent_verify.py certificates ../results/2026-07-23-exact-routing \
-  --output ../results/2026-07-23-exact-routing/audit-certificate-verification.json
-```
+The [re-entry commands](../handoff.md#re-entry-commands) compare a fresh
+report with the [original audit](../results/2026-07-23-exact-routing/audit-certificate-verification.json)
+and also check the later Q5 witness.
 
 Result: all 83 SAT `*.result.json` certificates passed, and the same 83 SAT
 records embedded in `summary.json` also passed. Of 85 stored result files, the
@@ -102,29 +99,23 @@ with the fewest currently arc-disjoint path options, choose a low-frequency
 arc option, and restart if stuck. It is a bounded constructive search, so a
 failure would be inconclusive, while a returned path family is a proof of SAT.
 
-Command, from `research/szymanski-conjecture/code/`:
+The [Q5 reproduction commands](B-computation.md#reproduction) use the original
+seed (1989) and 240-second limit.
 
-```sh
-python3 independent_verify.py path-search \
-  ../results/2026-07-23-exact-routing/q5-high-distance-random-a.instance.json \
-  --timeout-seconds 240 --seed 1989 \
-  --output ../results/2026-07-23-exact-routing/audit-q5-high-distance-random-a-shortest-path-search-240s.json
-```
-
-It found a SAT certificate in trial 1 after 0.030414 seconds. Independent
-certificate checking reports 32 sources and 136 used directed arcs. The path
+The search found a SAT certificate in trial 1 after 0.030414 seconds.
+Independent checking reports 32 sources and 136 used directed arcs. The path
 length distribution is seven paths of length 2, one of length 3, one of length
 4, and 23 of length 5. Their total is 136, exactly the independently computed
 Hamming-distance lower bound, so every path is shortest. This also verifies
 the JSON certificate without invoking the original solver.
 
-Focused regression command:
+Run the focused regression tests from the repository root.
 
 ```sh
-python3 -m unittest -v test_routing.py
+(cd research/szymanski-conjecture/code && python3 -B -m unittest -v test_routing.py)
 ```
 
-All 8 tests passed in 0.20 seconds.
+All 8 tests in the original run passed in 0.20 seconds.
 
 ## Defects and result changes
 

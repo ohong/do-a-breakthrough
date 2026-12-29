@@ -96,17 +96,25 @@ strict certificate appeared; the best gap was zero for uniform lengths
 
 ## Reproduction
 
-From `research/szymanski-conjecture/code/`:
+Use the [re-entry commands](../handoff.md#re-entry-commands) to run the tests
+and verify the saved certificates. To repeat the separate Q5 search, run
+the following from the repository root.
 
 ```sh
-python3 -m unittest -v test_routing.py
-python3 independent_verify.py certificates ../results/2026-07-23-exact-routing \
-  --output ../results/2026-07-23-exact-routing/audit-certificate-verification.json
-python3 independent_verify.py path-search \
-  ../results/2026-07-23-exact-routing/q5-high-distance-random-a.instance.json \
-  --timeout-seconds 240 --seed 1989 \
-  --output ../results/2026-07-23-exact-routing/audit-q5-high-distance-random-a-shortest-path-search-240s.json
+(
+  set -e
+  cd research/szymanski-conjecture/code
+  work=$(mktemp -d "${TMPDIR:-/tmp}/q5.XXXXXX")
+  echo "$work"
+  python3 -B independent_verify.py path-search \
+    ../results/2026-07-23-exact-routing/q5-high-distance-random-a.instance.json \
+    --timeout-seconds 240 --seed 1989 --output "$work/q5.json"
+)
 ```
+
+Read `status` in `q5.json`. The saved run found a `sat` witness with 32
+paths and 136 directed arcs. A fresh search can return `inconclusive` even
+when the command exits successfully. Elapsed time varies.
 
 All eight focused unit tests passed during the hostile audit. No computation
 here is an UNSAT certificate, exhaustive Q5 search, or a solution.
