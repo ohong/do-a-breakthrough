@@ -8,11 +8,12 @@ Base commit `0d84e36`. Seed `20261209`. Python 3.15.2 and Z3 5.4.1 on macOS. The
 | D15_4 | 11, 8, 5, 4 | 15 |
 | G1 | 13, 9, 7, 3 | 16 |
 
-Run from the repository root with fresh output paths.
+Run from the repository root. The commands write to a fresh temporary directory.
 
 ```sh
 root=research/weighted-clos-counterexample
-out=$root/results/2026-12-09-wave2-denom15
+out=$(mktemp -d "${TMPDIR:-/tmp}/clos.XXXXXX")
+echo "$out"
 export PYTHONDONTWRITEBYTECODE=1
 python3 "$root/code/search_n3_guided.py" --mode matched-cegar --seed 20261209 --total-seconds 42 --output "$out/matched-cegar-d15.json"
 python3 "$root/code/search_n3_guided.py" --mode guided-compare --seed 20261209 --total-seconds 57 --max-proposals 100000 --output "$out/guided-compare-d15.json"

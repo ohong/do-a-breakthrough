@@ -56,7 +56,7 @@ of \(F\) by König's theorem. Reinsert rejected edges, maintaining
 capacity at intact vertices and distinct colours within every split
 copy. On merging copies, each colour at a split vertex uses at most
 one edge per block, with total at most \(S_4(v)\).
-[Feige and Singh, §2 and Fig. 1](https://www.wisdom.weizmann.ac.il/~feige/mypapers/edgecoloring.pdf)
+[Feige and Singh, §2 and Fig. 1](https://www.microsoft.com/en-us/research/wp-content/uploads/2008/09/edgecoloring.pdf#page=5)
 
 A rejected edge of weight \(r\) has an intact endpoint with five
 accepted edges of weight at least \(r\). A split copy has degree

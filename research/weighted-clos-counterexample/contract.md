@@ -15,8 +15,8 @@ Primary statement:
 > the weights of edges incident at the vertex."
 
 Source: Uriel Feige and Mohit Singh, *Edge Coloring and Decompositions of
-Weighted Graphs*, ESA 2008, Conjecture 1.1, pp. 1--2.
-https://www.wisdom.weizmann.ac.il/~feige/mypapers/edgecoloring.pdf
+Weighted Graphs*, ESA 2008, Conjecture 1.1, p. 2.
+https://www.microsoft.com/en-us/research/wp-content/uploads/2008/09/edgecoloring.pdf#page=2
 
 Current open-status evidence:
 

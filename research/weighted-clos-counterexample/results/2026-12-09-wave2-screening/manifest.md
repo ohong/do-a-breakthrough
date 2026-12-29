@@ -33,7 +33,11 @@ full profiles and bounds from scratch.
 Run these commands from `research/weighted-clos-counterexample`.
 
 ```sh
-python3 code/screen_alphabets.py --mode wave2-catalog --output-dir /tmp/weighted-clos-wave2
+out=$(mktemp -d "${TMPDIR:-/tmp}/clos.XXXXXX")
+echo "$out"
+python3 code/screen_alphabets.py --mode wave2-catalog --output-dir "$out"
+cmp "$out/four-weight-targets.json" results/2026-12-09-wave2-screening/four-weight-targets.json
+cmp "$out/wave1-families-rescreen.json" results/2026-12-09-wave2-screening/wave1-families-rescreen.json
 python3 code/test_screen_alphabets_wave2.py
 (cd results/2026-12-09-wave2-screening && shasum -a 256 -c manifest.sha256)
 ```
