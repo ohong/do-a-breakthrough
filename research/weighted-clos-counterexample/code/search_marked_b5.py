@@ -529,12 +529,15 @@ def main() -> int:
     args = parser.parse_args()
     if not 0 < args.total_seconds <= 235:
         parser.error("--total-seconds must be in (0,235]")
+    if args.output is not None and (args.output.exists() or args.output.is_symlink()):
+        parser.error(f"--output already exists: {args.output}")
     payload = exhaust_2x2(args.total_seconds)
     output = json.dumps(payload, indent=2, sort_keys=True) + "\n"
     if args.output is None:
         sys.stdout.write(output)
     else:
-        args.output.write_text(output, encoding="utf-8")
+        with args.output.open("x", encoding="utf-8") as file:
+            file.write(output)
         print(
             json.dumps(
                 {"event": "result_written", "path": str(args.output.resolve())},

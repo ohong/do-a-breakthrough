@@ -296,7 +296,8 @@ def write_witness(path: Path | None, witness: dict[str, object]) -> None:
         print(text, end="")
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        with path.open("x", encoding="utf-8") as file:
+            file.write(text)
 
 
 def parse_args() -> argparse.Namespace:
@@ -332,6 +333,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("--seconds must be positive and finite")
     if args.edges > args.left * args.right * args.max_multiplicity:
         parser.error("edge count exceeds the multiplicity-matrix capacity")
+    if args.output is not None and (args.output.exists() or args.output.is_symlink()):
+        parser.error(f"--output already exists: {args.output}")
     return args
 
 

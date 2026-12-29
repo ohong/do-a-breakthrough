@@ -403,6 +403,8 @@ def main():
         parser.error("limits must be positive")
     if args.mode == "fixed" and not args.matrix:
         parser.error("--matrix is required in fixed mode")
+    if args.output is not None and (args.output.exists() or args.output.is_symlink()):
+        parser.error(f"--output already exists: {args.output}")
     config = SearchConfig(5, args.seed, args.solver_timeout_ms, args.topology_seconds,
                           args.max_iterations, 0)
     if args.mode == "controls":

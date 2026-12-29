@@ -354,18 +354,24 @@ def catalog_json(value, depth=0):
 
 
 def write_wave2_catalog(directory):
+    families = directory / "wave1-families-rescreen.json"
+    targets = directory / "four-weight-targets.json"
+    for path in (families, targets):
+        if path.exists() or path.is_symlink():
+            raise FileExistsError(f"catalog output already exists: {path}")
     wave1_path = (Path(__file__).resolve().parents[1] /
                   "results/2026-12-09-three-weight-cegar/alphabet-scan.json")
     wave1 = json.loads(wave1_path.read_text())
     reports = {
-        "wave1-families-rescreen.json": rescreen_families(wave1),
-        "four-weight-targets.json": dict(wave2_controls(), bounded_scan=scan(12, size=4)),
+        families: rescreen_families(wave1),
+        targets: dict(wave2_controls(), bounded_scan=scan(12, size=4)),
     }
-    if not reports["four-weight-targets.json"]["passed"]:
+    if not reports[targets]["passed"]:
         raise ValueError("Wave 2 named controls disagree with expected outcomes")
     directory.mkdir(parents=True, exist_ok=True)
-    for name, report in reports.items():
-        (directory / name).write_text(catalog_json(report) + "\n")
+    for path, report in reports.items():
+        with path.open("x", encoding="utf-8") as file:
+            file.write(catalog_json(report) + "\n")
 
 
 def main():
@@ -380,7 +386,10 @@ def main():
     if args.mode == "wave2-catalog":
         if args.output_dir is None:
             parser.error("--mode wave2-catalog requires --output-dir")
-        write_wave2_catalog(args.output_dir)
+        try:
+            write_wave2_catalog(args.output_dir)
+        except FileExistsError as error:
+            parser.error(str(error))
         return 0
     if args.mode == "wave2-controls":
         result = wave2_controls()

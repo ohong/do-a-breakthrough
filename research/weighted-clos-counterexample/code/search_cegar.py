@@ -913,7 +913,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output",
         type=Path,
-        help="write the exact JSON result to this path instead of stdout",
+        help="write the exact JSON result to a new file instead of stdout",
     )
     return parser
 
@@ -950,6 +950,8 @@ def main() -> int:
         validate_args(args)
     except ValueError as error:
         parser.error(str(error))
+    if args.output is not None and (args.output.exists() or args.output.is_symlink()):
+        parser.error(f"--output already exists: {args.output}")
 
     config = SearchConfig(
         colour_count=3,
@@ -996,7 +998,8 @@ def main() -> int:
     if args.output is None:
         sys.stdout.write(output)
     else:
-        args.output.write_text(output, encoding="utf-8")
+        with args.output.open("x", encoding="utf-8") as file:
+            file.write(output)
         print(
             json.dumps(
                 {"event": "result_written", "path": str(args.output.resolve())},
