@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import math
 import sys
 import time
 from dataclasses import dataclass
@@ -869,6 +870,14 @@ def run_survey(
     }
 
 
+def solver_timeout_ms(text: str) -> int:
+    value = int(text)
+    maximum = 2**32 - 2  # Z3 reserves UINT_MAX for an unlimited timeout.
+    if not 1 <= value <= maximum:
+        raise argparse.ArgumentTypeError(f"must be between 1 and {maximum}")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -890,7 +899,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-multiplicity", type=int, default=3)
     parser.add_argument("--max-topologies", type=int, default=100)
     parser.add_argument("--max-iterations", type=int, default=5000)
-    parser.add_argument("--solver-timeout-ms", type=int, default=5000)
+    parser.add_argument("--solver-timeout-ms", type=solver_timeout_ms, default=5000)
     parser.add_argument("--topology-seconds", type=float, default=15.0)
     parser.add_argument("--total-seconds", type=float, default=120.0)
     parser.add_argument("--seed", type=int, default=0)
@@ -920,7 +929,6 @@ def validate_args(args: argparse.Namespace) -> None:
         "max_multiplicity",
         "max_topologies",
         "max_iterations",
-        "solver_timeout_ms",
     )
     for name in positive_names:
         if getattr(args, name) <= 0:
@@ -929,8 +937,10 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("minimum side size cannot exceed maximum")
     if args.edge_min > args.edge_max:
         raise ValueError("--edge-min cannot exceed --edge-max")
-    if args.topology_seconds <= 0 or args.total_seconds <= 0:
-        raise ValueError("time limits must be positive")
+    if args.topology_seconds <= 0 or not math.isfinite(args.topology_seconds * 1000):
+        raise ValueError("--topology-seconds must be positive and finite in milliseconds")
+    if not 0 < args.total_seconds < math.inf:
+        raise ValueError("--total-seconds must be positive and finite")
 
 
 def main() -> int:

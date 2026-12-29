@@ -20,7 +20,7 @@ import z3
 
 from screen_alphabets import block_load, one_bin, packings
 from search_cegar import bounded_compositions, is_connected, is_row_column_canonical
-from search_cegar import Topology, topology_from_multiplicities
+from search_cegar import Topology, solver_timeout_ms, topology_from_multiplicities
 from search_n3 import Candidate, SearchConfig, canonical_key, parse_matrix
 from search_n3 import random_connected_topology, vertices
 from search_n3_alphabet import AlphabetSearch, solve
@@ -478,7 +478,7 @@ def main(argv=None):
     parser.add_argument("--target", choices=("denom15", "g1"), default="denom15")
     parser.add_argument("--total-seconds", type=float, default=2.5)
     parser.add_argument("--topology-seconds", type=float, default=3.0)
-    parser.add_argument("--solver-timeout-ms", type=int, default=500)
+    parser.add_argument("--solver-timeout-ms", type=solver_timeout_ms, default=500)
     parser.add_argument("--seed", type=int, default=20261209)
     parser.add_argument("--samples-per-shape", type=int, default=3)
     parser.add_argument("--max-iterations", type=int, default=100)
@@ -488,11 +488,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.mode == "g1-probe":
         args.target = "g1"
-    for value in (args.total_seconds, args.topology_seconds, args.solver_timeout_ms,
-                  args.samples_per_shape, args.max_iterations, args.max_proposals,
-                  args.colouring_samples):
-        if not math.isfinite(value) or value <= 0:
-            parser.error("budgets, sample sizes and limits must be positive and finite")
+    if not all(math.isfinite(value) for value in (args.total_seconds, args.topology_seconds)):
+        parser.error("time limits must be finite")
+    if min(args.total_seconds, args.topology_seconds, args.samples_per_shape,
+           args.max_iterations, args.max_proposals, args.colouring_samples) <= 0:
+        parser.error("budgets, sample sizes and limits must be positive")
+    if args.output is not None and (args.output.exists() or args.output.is_symlink()):
+        parser.error(f"--output already exists: {args.output}")
     if args.mode == "controls":
         try:
             payload = controls(args, started + args.total_seconds)

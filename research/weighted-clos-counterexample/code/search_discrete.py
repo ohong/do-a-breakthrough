@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import math
 import sys
 import time
 from dataclasses import dataclass
@@ -325,8 +326,10 @@ def parse_args() -> argparse.Namespace:
             parser.error(f"--{name.replace('_', '-')} must be positive")
     if args.den_min < 2 or args.den_max < args.den_min:
         parser.error("require 2 <= --den-min <= --den-max")
-    if args.grid_limit < 0 or args.max_colour_nodes < 0 or args.seconds <= 0:
-        parser.error("grid/node limits must be nonnegative and --seconds positive")
+    if args.grid_limit < 0 or args.max_colour_nodes < 0:
+        parser.error("grid/node limits must be nonnegative")
+    if not 0 < args.seconds < math.inf:
+        parser.error("--seconds must be positive and finite")
     if args.edges > args.left * args.right * args.max_multiplicity:
         parser.error("edge count exceeds the multiplicity-matrix capacity")
     return args

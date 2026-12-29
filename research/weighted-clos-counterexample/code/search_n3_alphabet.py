@@ -17,7 +17,7 @@ import z3
 
 from screen_alphabets import (alphabet, block_load, check_deadline, integer_rates,
                               normalize_alphabet, one_bin, packings)
-from search_cegar import Edge, Topology, permuted_matrix
+from search_cegar import Edge, Topology, permuted_matrix, solver_timeout_ms
 from search_n3 import (Candidate, N3CegarSearch, SearchConfig, canonical_key, parse_matrix,
                        random_connected_topology, vertices)
 
@@ -386,7 +386,7 @@ def main():
     parser.add_argument("--require-s-gt-1", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--topology-seconds", type=float, default=5)
     parser.add_argument("--total-seconds", type=float, default=100)
-    parser.add_argument("--solver-timeout-ms", type=int, default=5000)
+    parser.add_argument("--solver-timeout-ms", type=solver_timeout_ms, default=5000)
     parser.add_argument("--max-iterations", type=int, default=100000)
     parser.add_argument("--shapes", default="2x3,2x4,3x3,3x4,4x4")
     parser.add_argument("--edges", type=int, nargs="+", default=[12, 17, 22])
@@ -398,8 +398,8 @@ def main():
     deadline = started + args.total_seconds
     if not all(isfinite(limit) for limit in (args.topology_seconds, args.total_seconds)):
         parser.error("time limits must be finite")
-    if min(args.topology_seconds, args.total_seconds, args.solver_timeout_ms,
-           args.max_iterations, args.pool, args.per_bucket, args.max_multiplicity) <= 0:
+    if min(args.topology_seconds, args.total_seconds, args.max_iterations,
+           args.pool, args.per_bucket, args.max_multiplicity) <= 0:
         parser.error("limits must be positive")
     if args.mode == "fixed" and not args.matrix:
         parser.error("--matrix is required in fixed mode")

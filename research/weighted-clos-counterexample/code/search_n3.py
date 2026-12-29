@@ -37,6 +37,7 @@ from search_cegar import (
     is_connected,
     model_fraction,
     permuted_matrix,
+    solver_timeout_ms,
     sum_arith,
     topology_from_multiplicities,
     z3_fraction,
@@ -791,7 +792,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--selected-per-bucket", type=int, default=2)
     parser.add_argument("--max-multiplicity", type=int, default=3)
     parser.add_argument("--max-iterations", type=int, default=20000)
-    parser.add_argument("--solver-timeout-ms", type=int, default=5000)
+    parser.add_argument("--solver-timeout-ms", type=solver_timeout_ms, default=5000)
     parser.add_argument("--topology-seconds", type=float, default=6.0)
     parser.add_argument("--total-seconds", type=float, default=220.0)
     parser.add_argument("--progress-every", type=int, default=1000)
@@ -814,12 +815,11 @@ def validate_args(args: argparse.Namespace) -> None:
         "selected_per_bucket",
         "max_multiplicity",
         "max_iterations",
-        "solver_timeout_ms",
     ):
         if getattr(args, name) <= 0:
             raise ValueError(f"--{name.replace('_', '-')} must be positive")
-    if args.topology_seconds <= 0:
-        raise ValueError("--topology-seconds must be positive")
+    if args.topology_seconds <= 0 or not math.isfinite(args.topology_seconds * 1000):
+        raise ValueError("--topology-seconds must be positive and finite in milliseconds")
     if not 0 < args.total_seconds <= 235:
         raise ValueError("--total-seconds must be in (0,235]")
 
