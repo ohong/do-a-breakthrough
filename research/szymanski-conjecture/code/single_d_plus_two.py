@@ -7,9 +7,9 @@ import json
 from collections import Counter, deque
 from functools import lru_cache
 from itertools import combinations, permutations
-from pathlib import Path
 from random import Random
 
+from evidence import fresh_output
 from independent_verify import verify_certificate
 
 
@@ -358,13 +358,14 @@ def build(output):
         "Audit with `python3 code/audit_d_plus_two.py DIRECTORY`.\n\n"
         "The five hashed JSON files contain six Q2 routings, 840 Q3 routings "
         "and their rotation counts, the prescribed-pair Q3 obstruction, all "
-        "160 Q4 residual cut minima and 8,764 flow-pair counts, and 145 stress "
-        "routings each in Q4, Q5, and Q6. Each stress population includes "
+        "160 Q4 residual cut minima with per-path outside-pair counts summarizing "
+        "8,764 flow checks, and 145 stress routings each in Q4, Q5, and Q6. "
+        "Each stress population includes "
         "128 seeded random cases, one antipodal-pair case, and 16 same-parity cases.\n"
     )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
+    parser.add_argument("output", type=fresh_output, help="directory to create (must not exist)")
     build(parser.parse_args().output)
