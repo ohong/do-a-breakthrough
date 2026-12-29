@@ -72,14 +72,36 @@ function validateFixture(fixture) {
   };
 }
 
-function verifyFixture(fixture) {
-  const properties = validateFixture(fixture);
-  const { firstRound, secondRound, period } = fixture.repeat;
+function validateRepeat(repeat) {
+  const { firstRound, secondRound, period } = repeat;
+  assert(
+    [firstRound, secondRound, period].every(
+      (value) => Number.isSafeInteger(value) && value > 0,
+    ),
+    "repeat rounds and period must be positive safe integers",
+  );
   assert.equal(
     secondRound - firstRound,
     period,
     "declared repeat rounds must differ by the declared period",
   );
+  assert(
+    Number.isSafeInteger(secondRound + period),
+    "last continuation round must be a safe integer",
+  );
+  return repeat;
+}
+
+function assertNonemptyState({ deliveries, inFlight }, name) {
+  assert(
+    deliveries.length > 0 || inFlight.length > 0,
+    `${name}: repeated state is empty`,
+  );
+}
+
+function verifyFixture(fixture) {
+  const properties = validateFixture(fixture);
+  const { firstRound, secondRound, period } = validateRepeat(fixture.repeat);
   assert(
     fixture.expectedStates.length >= secondRound,
     "expected round table must include the repeated state",
@@ -96,6 +118,7 @@ function verifyFixture(fixture) {
     fixture.expectedStates,
     `${fixture.name}: exact round table mismatch`,
   );
+  assertNonemptyState(states[firstRound - 1], fixture.name);
   assert.equal(
     actualTable[firstRound - 1],
     actualTable[secondRound - 1],
@@ -145,20 +168,15 @@ function verifyCalibrationFixture(fixture) {
     `${fixture.name}: calibration must have two delayed edges`,
   );
 
-  const { firstRound, secondRound, period } = fixture.repeat;
-  assert.equal(
-    secondRound - firstRound,
-    period,
-    "calibration repeat rounds must differ by the declared period",
-  );
-
-  const stateKeys = simulate(
+  const { firstRound, secondRound, period } = validateRepeat(fixture.repeat);
+  const states = simulate(
     fixture.graph,
     fixture.sources,
     secondRound + period,
-  ).map(stateKey);
+  );
+  assertNonemptyState(states[firstRound - 1], fixture.name);
+  const stateKeys = states.map(stateKey);
   const firstState = stateKeys[firstRound - 1];
-  assert.notEqual(firstState, "D[] F[]", `${fixture.name}: repeated state is empty`);
   assert.equal(
     firstState,
     fixture.expectedRepeatedState,

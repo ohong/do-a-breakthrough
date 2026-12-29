@@ -31,11 +31,13 @@ function assertGraphShape(graph) {
     if (!vertices.has(edge.u) || !vertices.has(edge.v) || edge.u === edge.v) {
       throw new Error(`invalid edge ${edge.u}-${edge.v}`);
     }
-    if (!Number.isInteger(edge.weight) || edge.weight < 1) {
-      throw new Error(`edge ${edge.u}-${edge.v} must have a positive integer weight`);
+    if (!Number.isSafeInteger(edge.weight) || edge.weight < 1) {
+      throw new Error(
+        `edge ${edge.u}-${edge.v} must have a positive safe integer weight`,
+      );
     }
 
-    const key = [edge.u, edge.v].sort().join("\0");
+    const key = JSON.stringify([edge.u, edge.v].sort());
     if (seenEdges.has(key)) {
       throw new Error(`duplicate edge ${edge.u}-${edge.v}`);
     }
@@ -67,8 +69,8 @@ function buildAdjacency(graph) {
  * the positive number of rounds remaining until delivery.
  */
 function simulate(graph, sources, roundCount) {
-  if (!Number.isInteger(roundCount) || roundCount < 1) {
-    throw new Error("roundCount must be a positive integer");
+  if (!Number.isSafeInteger(roundCount) || roundCount < 1) {
+    throw new Error("roundCount must be a positive safe integer");
   }
 
   const adjacency = buildAdjacency(graph);
@@ -124,7 +126,12 @@ function simulate(graph, sources, roundCount) {
           continue;
         }
 
-        const deliveryRound = round + weight - 1;
+        const deliveryRound = (round - 1) + weight;
+        if (!Number.isSafeInteger(deliveryRound)) {
+          throw new Error(
+            `delivery round for ${from}>${to} exceeds the safe integer range`,
+          );
+        }
         if (deliveryRound === round) {
           deliveries.push({ from, to });
         } else {
@@ -157,12 +164,18 @@ function simulate(graph, sources, roundCount) {
   return states;
 }
 
+function vertexKey(label) {
+  return /^[\w.-]+$/.test(label) ? label : JSON.stringify(label);
+}
+
 function stateKey(state) {
   const deliveries = state.deliveries
-    .map(({ from, to }) => `${from}>${to}`)
+    .map(({ from, to }) => `${vertexKey(from)}>${vertexKey(to)}`)
     .join(",");
   const inFlight = state.inFlight
-    .map(({ from, to, residual }) => `${from}>${to}@${residual}`)
+    .map(
+      ({ from, to, residual }) => `${vertexKey(from)}>${vertexKey(to)}@${residual}`,
+    )
     .join(",");
   return `D[${deliveries}] F[${inFlight}]`;
 }

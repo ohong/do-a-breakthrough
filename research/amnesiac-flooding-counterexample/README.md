@@ -41,10 +41,15 @@ node research/amnesiac-flooding-counterexample/code/cli.js
 node --test research/amnesiac-flooding-counterexample/code/simulator.test.js
 ```
 
-The CLI checks two equivalent labelings of the direct witness and separately
-prints a `CALIBRATION` result for Figure 6 of the source paper. That calibration
-has one source and two delayed edges, so the target-witness validator explicitly
-rejects it.
+The CLI checks two placements of the sources and delayed edge on the same
+five-vertex graph. In the witness above, the sources are nonadjacent and the
+delayed edge touches the degree-three vertex. In the alternate witness, the
+sources `0` and `4` are adjacent and the delayed edge joins `1` and `2`, both
+of degree two.
+
+The CLI separately prints a `CALIBRATION` result for Figure 6 of the source
+paper. That calibration has one source and two delayed edges, so the
+target-witness validator explicitly rejects it.
 
 Current claim strength:
 
