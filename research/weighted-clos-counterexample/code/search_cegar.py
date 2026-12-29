@@ -139,10 +139,25 @@ def sum_arith(expressions: Sequence[z3.ArithRef]) -> z3.ArithRef:
     return z3.Sum(expressions)
 
 
+def check_deadline(deadline: float) -> None:
+    if time.monotonic() >= deadline:
+        raise TimeoutError
+
+
+def weight_variables(topology: Topology, deadline: float) -> tuple[z3.ArithRef, ...]:
+    weights = []
+    for edge in topology.edges:
+        check_deadline(deadline)
+        weights.append(z3.Real(f"w_{edge.edge_id}"))
+    return tuple(weights)
+
+
 def topology_from_multiplicities(
     left_count: int,
     right_count: int,
     multiplicities: Sequence[int],
+    *,
+    deadline: float = math.inf,
 ) -> Topology:
     expected = left_count * right_count
     if len(multiplicities) != expected:
@@ -154,6 +169,8 @@ def topology_from_multiplicities(
         for right in range(right_count):
             multiplicity = multiplicities[left * right_count + right]
             for _parallel_index in range(multiplicity):
+                if len(edges) % 4096 == 0:
+                    check_deadline(deadline)
                 edges.append(Edge(len(edges), left, right))
     return Topology(
         left_count=left_count,
@@ -163,7 +180,7 @@ def topology_from_multiplicities(
     )
 
 
-def parse_matrix(text: str) -> Topology:
+def parse_matrix(text: str, *, deadline: float = math.inf) -> Topology:
     rows = [row.strip() for row in text.split(";") if row.strip()]
     if not rows:
         raise ValueError("matrix must have at least one row")
@@ -175,16 +192,17 @@ def parse_matrix(text: str) -> Topology:
     if right_count == 0 or any(len(row) != right_count for row in parsed_rows):
         raise ValueError("matrix rows must be nonempty and have equal length")
     flat = tuple(value for row in parsed_rows for value in row)
-    return topology_from_multiplicities(len(parsed_rows), right_count, flat)
+    return topology_from_multiplicities(len(parsed_rows), right_count, flat, deadline=deadline)
 
 
-def is_connected(topology: Topology) -> bool:
+def is_connected(topology: Topology, *, deadline: float = math.inf) -> bool:
     if topology.edge_count == 0:
         return False
     left_seen = {topology.edges[0].left}
     right_seen: set[int] = set()
     changed = True
     while changed:
+        check_deadline(deadline)
         changed = False
         for edge in topology.edges:
             if edge.left in left_seen and edge.right not in right_seen:
@@ -213,12 +231,14 @@ def permuted_matrix(
     )
 
 
-def is_row_column_canonical(topology: Topology) -> bool:
+def is_row_column_canonical(topology: Topology, *, deadline: float = math.inf) -> bool:
     """Remove only the safe symmetry from relabelling each bipartition."""
 
     original = topology.multiplicities
     for left_permutation in itertools.permutations(range(topology.left_count)):
-        for right_permutation in itertools.permutations(range(topology.right_count)):
+        for index, right_permutation in enumerate(itertools.permutations(range(topology.right_count))):
+            if index % 256 == 0:
+                check_deadline(deadline)
             candidate = permuted_matrix(
                 original,
                 topology.left_count,
@@ -262,9 +282,12 @@ def generate_topologies(
     edge_min: int,
     edge_max: int,
     max_multiplicity: int,
+    *,
+    deadline: float = math.inf,
 ) -> Iterator[Topology]:
     for left_count in range(left_min, left_max + 1):
         for right_count in range(right_min, right_max + 1):
+            check_deadline(deadline)
             # Swapping the bipartition is an isomorphism.  Keep L <= R only
             # when the swapped size pair is also inside the requested family.
             swapped_is_requested = (
@@ -274,20 +297,18 @@ def generate_topologies(
             if left_count > right_count and swapped_is_requested:
                 continue
             cell_count = left_count * right_count
-            for edge_count in range(edge_min, edge_max + 1):
-                if edge_count < left_count + right_count - 1:
-                    continue
-                if edge_count > cell_count * max_multiplicity:
-                    continue
+            minimum = max(edge_min, left_count + right_count - 1)
+            maximum = min(edge_max, cell_count * max_multiplicity)
+            for edge_count in range(minimum, maximum + 1):
                 for multiplicities in bounded_compositions(
                     edge_count, cell_count, max_multiplicity
                 ):
                     topology = topology_from_multiplicities(
-                        left_count, right_count, multiplicities
+                        left_count, right_count, multiplicities, deadline=deadline
                     )
-                    if not is_connected(topology):
+                    if not is_connected(topology, deadline=deadline):
                         continue
-                    if not is_row_column_canonical(topology):
+                    if not is_row_column_canonical(topology, deadline=deadline):
                         continue
                     yield topology
 
@@ -296,16 +317,16 @@ class CegarSearch:
     def __init__(self, topology: Topology, config: SearchConfig) -> None:
         self.topology = topology
         self.config = config
+
+    def _prepare_master(self, deadline: float) -> None:
+        check_deadline(deadline)
         self.master = z3.Solver()
-        self.master.set("timeout", config.solver_timeout_ms)
-        self.master.set("random_seed", config.seed)
-        self.weights = tuple(
-            z3.Real(f"w_{edge.edge_id}") for edge in topology.edges
-        )
+        self.master.set("random_seed", self.config.seed)
+        self.weights = weight_variables(self.topology, deadline)
         # One Boolean per incidence.  Indexing is flattened vertex by vertex.
         self.bin_variables: list[z3.BoolRef] = []
         self.bin_offsets: dict[tuple[str, int, int], int] = {}
-        self._add_master_base_constraints()
+        self._add_master_base_constraints(deadline)
 
     def _vertices(self) -> Iterator[tuple[str, int]]:
         for left in range(self.topology.left_count):
@@ -313,12 +334,14 @@ class CegarSearch:
         for right in range(self.topology.right_count):
             yield ("R", right)
 
-    def _add_master_base_constraints(self) -> None:
+    def _add_master_base_constraints(self, deadline: float) -> None:
         for weight in self.weights:
+            check_deadline(deadline)
             self.master.add(weight > 0, weight <= 1)
 
         total_loads: list[z3.ArithRef] = []
         for side, vertex in self._vertices():
+            check_deadline(deadline)
             incident = self.topology.incident_edges(side, vertex)
             if not incident:
                 self.master.add(z3.BoolVal(False))
@@ -326,6 +349,7 @@ class CegarSearch:
             bin_zero_terms: list[z3.ArithRef] = []
             bin_one_terms: list[z3.ArithRef] = []
             for edge_id in incident:
+                check_deadline(deadline)
                 bin_variable = z3.Bool(f"bin_{side}_{vertex}_{edge_id}")
                 offset = len(self.bin_variables)
                 self.bin_variables.append(bin_variable)
@@ -363,13 +387,16 @@ class CegarSearch:
         candidate: ConcreteCandidate,
         remaining_ms: int,
     ) -> tuple[str, tuple[int, ...] | None, str]:
+        if remaining_ms <= 0:
+            raise TimeoutError
+        deadline = time.monotonic() + remaining_ms / 1000
         checker = z3.Solver()
-        checker.set("timeout", max(1, min(self.config.solver_timeout_ms, remaining_ms)))
         checker.set("random_seed", self.config.seed)
         colours = tuple(
             z3.Int(f"colour_{edge.edge_id}") for edge in self.topology.edges
         )
         for colour in colours:
+            check_deadline(deadline)
             checker.add(colour >= 0, colour < self.config.colour_count)
         if colours:
             # Every colouring orbit under global colour permutation has a
@@ -378,6 +405,7 @@ class CegarSearch:
         for side, vertex in self._vertices():
             incident = self.topology.incident_edges(side, vertex)
             for colour_index in range(self.config.colour_count):
+                check_deadline(deadline)
                 load = sum_arith(
                     [
                         z3.If(
@@ -389,6 +417,10 @@ class CegarSearch:
                     ]
                 )
                 checker.add(load <= 1)
+        remaining_ms = int((deadline - time.monotonic()) * 1000)
+        if remaining_ms <= 0:
+            raise TimeoutError
+        checker.set("timeout", min(self.config.solver_timeout_ms, remaining_ms))
         result = checker.check()
         if result == z3.sat:
             model = checker.model()
@@ -572,9 +604,15 @@ class CegarSearch:
             },
         }
 
-    def run(self) -> TopologyResult:
+    def run(self, deadline: float = math.inf) -> TopologyResult:
         started = time.monotonic()
-        deadline = started + self.config.topology_seconds
+        deadline = min(deadline, started + self.config.topology_seconds)
+        try:
+            self._prepare_master(deadline)
+        except TimeoutError:
+            return self._result(
+                "UNKNOWN", 0, 0, 0, 0, started, "total/topology time limit during master construction"
+            )
         blocked = 0
         master_checks = 0
         checker_checks = 0
@@ -641,11 +679,15 @@ class CegarSearch:
                     local_reason,
                 )
 
-            remaining_ms = max(1, int((deadline - time.monotonic()) * 1000))
-            checker_checks += 1
-            checker_status, colouring, checker_reason = self._find_colouring(
-                candidate, remaining_ms
-            )
+            remaining_ms = int((deadline - time.monotonic()) * 1000)
+            try:
+                checker_status, colouring, checker_reason = self._find_colouring(
+                    candidate, remaining_ms
+                )
+            except TimeoutError:
+                checker_status, checker_reason = "UNKNOWN", "time limit during construction"
+            else:
+                checker_checks += 1
             if checker_status == "UNKNOWN":
                 return self._result(
                     "UNKNOWN",
@@ -756,7 +798,7 @@ class CegarSearch:
         )
 
 
-def run_controls(config: SearchConfig) -> dict[str, object]:
+def run_controls(config: SearchConfig, deadline: float = math.inf) -> dict[str, object]:
     topology = topology_from_multiplicities(1, 1, (2,))
     positive_config = SearchConfig(
         colour_count=1,
@@ -776,8 +818,8 @@ def run_controls(config: SearchConfig) -> dict[str, object]:
         enforce_mixed_weights=False,
         progress_every=config.progress_every,
     )
-    positive = CegarSearch(topology, positive_config).run()
-    negative = CegarSearch(topology, negative_config).run()
+    positive = CegarSearch(topology, positive_config).run(deadline)
+    negative = CegarSearch(topology, negative_config).run(deadline)
     passed = (
         positive.status == "SAT_WITNESS"
         and negative.status == "UNSAT_TOPOLOGY"
@@ -809,31 +851,29 @@ def run_survey(
     total_seconds: float,
 ) -> dict[str, object]:
     started = time.monotonic()
+    deadline = started + total_seconds
     results: list[dict[str, object]] = []
     status_counts: dict[str, int] = {}
     generated = 0
     witness: dict[str, object] | None = None
     stop_reason = "topology iterator exhausted"
 
-    for topology in topologies:
+    iterator = iter(topologies)
+    while True:
+        try:
+            topology = next(iterator)
+        except StopIteration:
+            break
+        except TimeoutError:
+            stop_reason = "survey time limit"
+            break
         if generated >= max_topologies:
             stop_reason = "topology limit"
             break
-        remaining = total_seconds - (time.monotonic() - started)
-        if remaining <= 0:
-            stop_reason = "survey time limit"
+        if time.monotonic() >= deadline:
             break
         generated += 1
-        per_topology = SearchConfig(
-            colour_count=config.colour_count,
-            seed=config.seed,
-            solver_timeout_ms=config.solver_timeout_ms,
-            topology_seconds=min(config.topology_seconds, remaining),
-            max_iterations=config.max_iterations,
-            enforce_mixed_weights=config.enforce_mixed_weights,
-            progress_every=config.progress_every,
-        )
-        result = CegarSearch(topology, per_topology).run()
+        result = CegarSearch(topology, config).run(deadline)
         result_json = result.to_json()
         results.append(result_json)
         status_counts[result.status] = status_counts.get(result.status, 0) + 1
@@ -851,6 +891,8 @@ def run_survey(
             witness = result.witness
             stop_reason = "witness found"
             break
+    if witness is None and time.monotonic() >= deadline:
+        stop_reason = "survey time limit"
 
     return {
         "mode": "survey",
@@ -963,17 +1005,27 @@ def main() -> int:
         progress_every=args.progress_every,
     )
 
+    started = time.monotonic()
+    deadline = started + args.total_seconds
     if args.mode == "controls":
-        payload = run_controls(config)
+        payload = run_controls(config, deadline)
         exit_code = 0 if payload["passed"] is True else 1
     elif args.mode == "fixed":
         try:
-            topology = parse_matrix(args.matrix)
+            topology = parse_matrix(args.matrix, deadline=deadline)
+            if not is_connected(topology, deadline=deadline):
+                parser.error("--matrix must describe a connected topology with no isolates")
         except ValueError as error:
             parser.error(str(error))
-        if not is_connected(topology):
-            parser.error("--matrix must describe a connected topology with no isolates")
-        result = CegarSearch(topology, config).run()
+        except TimeoutError:
+            result = TopologyResult(
+                "UNKNOWN", args.matrix, 0, 0, 0, 0, time.monotonic() - started,
+                "total time limit during topology construction",
+                "mixed_weight_slice" if config.enforce_mixed_weights else "all_positive_weights",
+                None,
+            )
+        else:
+            result = CegarSearch(topology, config).run(deadline)
         payload = {"mode": "fixed", **result.to_json()}
         exit_code = 0 if result.status != "INTERNAL_ERROR" else 1
     else:
@@ -985,6 +1037,7 @@ def main() -> int:
             args.edge_min,
             args.edge_max,
             args.max_multiplicity,
+            deadline=deadline,
         )
         payload = run_survey(
             topologies,

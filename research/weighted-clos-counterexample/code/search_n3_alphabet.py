@@ -57,58 +57,6 @@ def parse_matrix_bounded(text, deadline):
     return topology_from_multiplicities_bounded(len(rows), columns, multiplicities, deadline)
 
 
-def random_connected_topology_bounded(left_count, right_count, edge_count,
-                                      max_multiplicity, generator, deadline):
-    check_total_budget(deadline)
-    cell_count = left_count * right_count
-    if cell_count * max_multiplicity <= 50_000:
-        return random_connected_topology(left_count, right_count, edge_count,
-                                         max_multiplicity, generator)
-    cells = [(left, right) for left in range(left_count) for right in range(right_count)]
-    generator.shuffle(cells)
-    parent = list(range(left_count + right_count))
-
-    def find(vertex):
-        while parent[vertex] != vertex:
-            parent[vertex] = parent[parent[vertex]]
-            vertex = parent[vertex]
-        return vertex
-
-    chosen = []
-    for index, (left, right) in enumerate(cells):
-        if index % 256 == 0:
-            check_total_budget(deadline)
-        left_root = find(left)
-        right_root = find(left_count + right)
-        if left_root == right_root:
-            continue
-        parent[right_root] = left_root
-        chosen.append(left * right_count + right)
-        if len(chosen) == left_count + right_count - 1:
-            break
-    multiplicities = [0] * cell_count
-    for cell in chosen:
-        multiplicities[cell] = 1
-    remaining = edge_count - len(chosen)
-    capacities = [max_multiplicity - mult for mult in multiplicities]
-    total_capacity = sum(capacities)
-    if remaining < 0 or remaining > total_capacity:
-        raise ValueError("edge count incompatible with connected bounded multiplicities")
-    for step in range(remaining):
-        if step % 256 == 0:
-            check_total_budget(deadline)
-        pick = generator.randrange(total_capacity)
-        acc = 0
-        for cell, cap in enumerate(capacities):
-            acc += cap
-            if pick < acc:
-                multiplicities[cell] += 1
-                capacities[cell] -= 1
-                total_capacity -= 1
-                break
-    return topology_from_multiplicities_bounded(left_count, right_count, multiplicities, deadline)
-
-
 def canonical_key_bounded(topology, deadline):
     best = topology.multiplicities
     visited = 0
@@ -248,8 +196,7 @@ class AlphabetSearch(N3CegarSearch):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return dict(status="UNKNOWN", reason="total/topology time limit during profile/master construction")
-        self.config = replace(self.config, topology_seconds=remaining)
-        result = super().run().to_json()
+        result = self._solve(time.monotonic(), deadline).to_json()
         if result["status"] == "UNSAT_TOPOLOGY":
             result["reason"] = "exact alphabet master exhausted its constrained weight space"
         if result["status"] != "SAT_WITNESS":
@@ -320,22 +267,29 @@ def controls(config, deadline):
 
 def survey(args, config, weights, deadline):
     generator = random.Random(args.seed)
-    shapes = [tuple(map(int, shape.split("x"))) for shape in args.shapes.split(",")]
     buckets = []
     selected = []
     max_degree = 3 * (1 // min(weights))
     stop_reason = None
     try:
         for edge_count in args.edges:
-            for left, right in shapes:
+            for left, right in args.shapes:
+                check_total_budget(deadline)
+                if not left + right - 1 <= edge_count <= left * right * args.max_multiplicity:
+                    buckets.append(dict(shape=f"{left}x{right}", edges=edge_count,
+                                        sample_attempts=0, eligible_attempts=0,
+                                        eligible_unique_labelled=0,
+                                        eligible_sample_isomorphism_classes=0, selected=0,
+                                        skip_reason="edge count incompatible with connected bounded multiplicities"))
+                    continue
                 pool = {}
                 attempts = 0
                 eligible = 0
                 for _ in range(args.pool):
                     check_total_budget(deadline)
-                    topology = random_connected_topology_bounded(left, right, edge_count,
-                                                                 args.max_multiplicity, generator,
-                                                                 deadline)
+                    topology = random_connected_topology(left, right, edge_count,
+                                                         args.max_multiplicity, generator,
+                                                         deadline=deadline)
                     attempts += 1
                     degrees = [len(topology.incident_edges(side, v)) for side, v in vertices(topology)]
                     if args.min_degree <= max(degrees) <= max_degree:
@@ -355,7 +309,7 @@ def survey(args, config, weights, deadline):
                     selected.append((score, topology))
                     bucket["selected"] += 1
                 buckets.append(bucket)
-    except BudgetExceeded:
+    except TimeoutError:
         stop_reason = "total time limit during survey sampling"
     results = []
     for score, topology in selected:
@@ -403,6 +357,15 @@ def main():
         parser.error("limits must be positive")
     if args.mode == "fixed" and not args.matrix:
         parser.error("--matrix is required in fixed mode")
+    if args.mode == "survey":
+        try:
+            args.shapes = [tuple(map(int, shape.split("x"))) for shape in args.shapes.split(",")]
+            if any(len(shape) != 2 or min(shape) <= 0 for shape in args.shapes):
+                raise ValueError
+        except ValueError:
+            parser.error("--shapes must list positive dimensions such as 2x3,3x3")
+        if min(args.edges) <= 0:
+            parser.error("--edges must be positive")
     if args.output is not None and (args.output.exists() or args.output.is_symlink()):
         parser.error(f"--output already exists: {args.output}")
     config = SearchConfig(5, args.seed, args.solver_timeout_ms, args.topology_seconds,

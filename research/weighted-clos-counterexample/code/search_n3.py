@@ -33,6 +33,7 @@ import z3
 from search_cegar import (
     Edge,
     Topology,
+    check_deadline,
     fraction_text,
     is_connected,
     model_fraction,
@@ -40,6 +41,7 @@ from search_cegar import (
     solver_timeout_ms,
     sum_arith,
     topology_from_multiplicities,
+    weight_variables,
     z3_fraction,
 )
 
@@ -119,26 +121,31 @@ class N3CegarSearch:
     def __init__(self, topology: Topology, config: SearchConfig) -> None:
         self.topology = topology
         self.config = config
+
+    def _prepare_master(self, deadline: float) -> None:
+        check_deadline(deadline)
         self.master = z3.Solver()
-        self.master.set("timeout", config.solver_timeout_ms)
-        self.master.set("random_seed", config.seed)
-        self.weights = tuple(z3.Real(f"w_{edge.edge_id}") for edge in topology.edges)
+        self.master.set("random_seed", self.config.seed)
+        self.weights = weight_variables(self.topology, deadline)
         self.local_bin_variables: list[z3.IntNumRef | z3.ArithRef] = []
         self.local_bin_offsets: dict[tuple[str, int, int], int] = {}
-        self._add_master_constraints()
+        self._add_master_constraints(deadline)
 
-    def _add_master_constraints(self) -> None:
+    def _add_master_constraints(self, deadline: float) -> None:
         for weight in self.weights:
+            check_deadline(deadline)
             self.master.add(weight > 0, weight <= 1)
 
         vertices_not_two_packable: list[z3.BoolRef] = []
         for side, vertex in vertices(self.topology):
+            check_deadline(deadline)
             incident = self.topology.incident_edges(side, vertex)
             if not incident:
                 vertices_not_two_packable.append(z3.BoolVal(False))
                 continue
             local_variables: list[z3.ArithRef] = []
             for edge_id in incident:
+                check_deadline(deadline)
                 variable = z3.Int(f"local_bin_{side}_{vertex}_{edge_id}")
                 self.local_bin_offsets[(side, vertex, edge_id)] = len(
                     self.local_bin_variables
@@ -164,6 +171,7 @@ class N3CegarSearch:
 
             partition_failures: list[z3.BoolRef] = []
             for bin_zero, bin_one in two_bin_partitions(incident):
+                check_deadline(deadline)
                 load_zero = sum_arith([self.weights[edge_id] for edge_id in bin_zero])
                 load_one = sum_arith([self.weights[edge_id] for edge_id in bin_one])
                 partition_failures.append(z3.Or(load_zero > 1, load_one > 1))
@@ -186,20 +194,24 @@ class N3CegarSearch:
         candidate: Candidate,
         remaining_ms: int,
     ) -> tuple[str, tuple[int, ...] | None, str]:
+        expired = ("UNKNOWN", None, "time limit during colour checker construction")
+        if remaining_ms <= 0:
+            return expired
+        deadline = time.monotonic() + remaining_ms / 1000
         checker = z3.Solver()
-        checker.set(
-            "timeout",
-            max(1, min(self.config.solver_timeout_ms, remaining_ms)),
-        )
         checker.set("random_seed", self.config.seed)
         colours = tuple(z3.Int(f"colour_{edge.edge_id}") for edge in self.topology.edges)
         for colour in colours:
+            if time.monotonic() >= deadline:
+                return expired
             checker.add(colour >= 0, colour < self.config.colour_count)
         if colours:
             checker.add(colours[0] == 0)
         for side, vertex in vertices(self.topology):
             incident = self.topology.incident_edges(side, vertex)
             for colour_index in range(self.config.colour_count):
+                if time.monotonic() >= deadline:
+                    return expired
                 load = sum_arith(
                     [
                         z3.If(
@@ -211,6 +223,10 @@ class N3CegarSearch:
                     ]
                 )
                 checker.add(load <= 1)
+        remaining_ms = int((deadline - time.monotonic()) * 1000)
+        if remaining_ms <= 0:
+            return expired
+        checker.set("timeout", min(self.config.solver_timeout_ms, remaining_ms))
         result = checker.check()
         if result == z3.sat:
             model = checker.model()
@@ -375,9 +391,18 @@ class N3CegarSearch:
             },
         }
 
-    def run(self) -> SearchResult:
+    def run(self, deadline: float = math.inf) -> SearchResult:
         started = time.monotonic()
-        deadline = started + self.config.topology_seconds
+        deadline = min(deadline, started + self.config.topology_seconds)
+        try:
+            self._prepare_master(deadline)
+        except TimeoutError:
+            return self._result(
+                "UNKNOWN", 0, 0, started, "total/topology time limit during master construction"
+            )
+        return self._solve(started, deadline)
+
+    def _solve(self, started: float, deadline: float) -> SearchResult:
         blocked = 0
         for iteration in range(1, self.config.max_iterations + 1):
             remaining = deadline - time.monotonic()
@@ -418,7 +443,7 @@ class N3CegarSearch:
                 )
             checker_status, colouring, checker_reason = self._find_colouring(
                 candidate,
-                max(1, int((deadline - time.monotonic()) * 1000)),
+                int((deadline - time.monotonic()) * 1000),
             )
             if checker_status == "UNKNOWN":
                 return self._result(
@@ -520,7 +545,7 @@ class N3CegarSearch:
         )
 
 
-def run_controls(config: SearchConfig) -> dict[str, object]:
+def run_controls(config: SearchConfig, deadline: float = math.inf) -> dict[str, object]:
     topology = topology_from_multiplicities(1, 1, (3,))
     positive_config = SearchConfig(
         colour_count=2,
@@ -538,8 +563,8 @@ def run_controls(config: SearchConfig) -> dict[str, object]:
         max_iterations=config.max_iterations,
         progress_every=0,
     )
-    positive = N3CegarSearch(topology, positive_config).run()
-    negative = N3CegarSearch(topology, negative_config).run()
+    positive = N3CegarSearch(topology, positive_config).run(deadline)
+    negative = N3CegarSearch(topology, negative_config).run(deadline)
     return {
         "mode": "controls",
         "passed": (
@@ -584,7 +609,10 @@ def random_connected_topology(
     edge_count: int,
     max_multiplicity: int,
     generator: random.Random,
+    *,
+    deadline: float = math.inf,
 ) -> Topology:
+    check_deadline(deadline)
     cells = [
         (left, right)
         for left in range(left_count)
@@ -600,7 +628,9 @@ def random_connected_topology(
         return vertex
 
     chosen: list[int] = []
-    for left, right in cells:
+    for index, (left, right) in enumerate(cells):
+        if index % 256 == 0:
+            check_deadline(deadline)
         left_root = find(left)
         right_root = find(left_count + right)
         if left_root == right_root:
@@ -612,21 +642,39 @@ def random_connected_topology(
     multiplicities = [0] * (left_count * right_count)
     for cell in chosen:
         multiplicities[cell] = 1
-    extra_slots = [
-        cell
-        for cell in range(len(multiplicities))
-        for _copy in range(max_multiplicity - multiplicities[cell])
-    ]
-    generator.shuffle(extra_slots)
     remaining = edge_count - len(chosen)
-    if remaining < 0 or remaining > len(extra_slots):
+    capacity = len(multiplicities) * max_multiplicity
+    if remaining < 0 or edge_count > capacity:
         raise ValueError("edge count incompatible with connected bounded multiplicities")
-    for cell in extra_slots[:remaining]:
-        multiplicities[cell] += 1
+    if capacity <= 50_000:
+        # Preserve the historical seeded shuffle for ordinary surveys.
+        extra_slots = [
+            cell
+            for cell in range(len(multiplicities))
+            for _copy in range(max_multiplicity - multiplicities[cell])
+        ]
+        generator.shuffle(extra_slots)
+        for cell in extra_slots[:remaining]:
+            multiplicities[cell] += 1
+    else:
+        capacities = [max_multiplicity - mult for mult in multiplicities]
+        total_capacity = sum(capacities)
+        for step in range(remaining):
+            if step % 256 == 0:
+                check_deadline(deadline)
+            pick = generator.randrange(total_capacity)
+            acc = 0
+            for cell, cap in enumerate(capacities):
+                acc += cap
+                if pick < acc:
+                    multiplicities[cell] += 1
+                    capacities[cell] -= 1
+                    total_capacity -= 1
+                    break
     topology = topology_from_multiplicities(
-        left_count, right_count, multiplicities
+        left_count, right_count, multiplicities, deadline=deadline
     )
-    if not is_connected(topology):
+    if not is_connected(topology, deadline=deadline):
         raise RuntimeError("spanning-tree sampler produced disconnected topology")
     return topology
 
@@ -652,6 +700,8 @@ def sampled_topologies(
     pool_per_bucket: int,
     selected_per_bucket: int,
     max_multiplicity: int,
+    *,
+    deadline: float = math.inf,
 ) -> tuple[list[Topology], dict[str, object]]:
     generator = random.Random(seed)
     # Historical sampling scope. Ngo–Vu Corollaries 5.2–5.3 exclude
@@ -664,20 +714,38 @@ def sampled_topologies(
     selected_buckets: list[list[Topology]] = []
     sampling: dict[str, object] = {}
     for left, right, edge_count in buckets:
+        if time.monotonic() >= deadline:
+            break
+        bucket = f"{left}x{right}-m{edge_count}"
+        if edge_count > left * right * max_multiplicity:
+            sampling[bucket] = {
+                "sample_attempts": 0,
+                "distinct_labelled": 0,
+                "selected_isomorphism_classes": 0,
+                "skip_reason": "edge count exceeds the multiplicity-matrix capacity",
+            }
+            continue
         labelled: dict[tuple[int, ...], Topology] = {}
+        attempts = 0
         for _sample in range(pool_per_bucket):
-            topology = random_connected_topology(
-                left, right, edge_count, max_multiplicity, generator
-            )
+            try:
+                topology = random_connected_topology(
+                    left, right, edge_count, max_multiplicity, generator, deadline=deadline
+                )
+            except TimeoutError:
+                break
+            attempts += 1
             labelled[topology.multiplicities] = topology
         ranked = sorted(
-            labelled.values(),
+            labelled.values() if time.monotonic() < deadline else (),
             key=lambda topology: (topology_score(topology), topology.multiplicities),
             reverse=True,
         )
         keys: set[tuple[int, ...]] = set()
         selected: list[Topology] = []
         for topology in ranked:
+            if time.monotonic() >= deadline:
+                break
             key = canonical_key(topology)
             if key in keys:
                 continue
@@ -686,8 +754,8 @@ def sampled_topologies(
             if len(selected) == selected_per_bucket:
                 break
         selected_buckets.append(selected)
-        sampling[f"{left}x{right}-m{edge_count}"] = {
-            "sample_attempts": pool_per_bucket,
+        sampling[bucket] = {
+            "sample_attempts": attempts,
             "distinct_labelled": len(labelled),
             "selected_isomorphism_classes": len(selected),
         }
@@ -709,6 +777,7 @@ def run_survey(args: argparse.Namespace, config: SearchConfig) -> dict[str, obje
         args.pool_per_bucket,
         args.selected_per_bucket,
         args.max_multiplicity,
+        deadline=deadline,
     )
     sampling_seconds = time.monotonic() - started
     results: list[dict[str, object]] = []
@@ -716,21 +785,9 @@ def run_survey(args: argparse.Namespace, config: SearchConfig) -> dict[str, obje
     witness: dict[str, object] | None = None
     stop_reason = "sample exhausted"
     for index, topology in enumerate(topologies, start=1):
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            stop_reason = "hard total runtime reached"
+        if time.monotonic() >= deadline:
             break
-        per_topology = SearchConfig(
-            colour_count=TARGET_COLOURS,
-            seed=config.seed,
-            solver_timeout_ms=min(
-                config.solver_timeout_ms, max(1, int(remaining * 1000))
-            ),
-            topology_seconds=min(config.topology_seconds, remaining),
-            max_iterations=config.max_iterations,
-            progress_every=config.progress_every,
-        )
-        result = N3CegarSearch(topology, per_topology).run()
+        result = N3CegarSearch(topology, config).run(deadline)
         payload = result.to_json()
         payload["left_count"] = topology.left_count
         payload["right_count"] = topology.right_count
@@ -757,6 +814,8 @@ def run_survey(args: argparse.Namespace, config: SearchConfig) -> dict[str, obje
             witness = result.witness
             stop_reason = "candidate witness found"
             break
+    if witness is None and time.monotonic() >= deadline:
+        stop_reason = "hard total runtime reached"
     return {
         "mode": "survey",
         "target": {"n": TARGET_N, "global_colours": TARGET_COLOURS},
@@ -800,12 +859,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def parse_matrix(text: str) -> Topology:
+def parse_matrix(text: str, *, deadline: float = math.inf) -> Topology:
     rows = [tuple(int(token) for token in row.split(",")) for row in text.split(";")]
     if not rows or not rows[0] or any(len(row) != len(rows[0]) for row in rows):
         raise ValueError("matrix rows must be nonempty and equal length")
     return topology_from_multiplicities(
-        len(rows), len(rows[0]), tuple(value for row in rows for value in row)
+        len(rows), len(rows[0]), tuple(value for row in rows for value in row), deadline=deadline
     )
 
 
@@ -841,17 +900,25 @@ def main() -> int:
         max_iterations=args.max_iterations,
         progress_every=args.progress_every,
     )
+    started = time.monotonic()
+    deadline = started + args.total_seconds
     if args.mode == "controls":
-        payload = run_controls(config)
+        payload = run_controls(config, deadline)
         exit_code = 0 if payload["passed"] is True else 1
     elif args.mode == "fixed":
         try:
-            topology = parse_matrix(args.matrix)
+            topology = parse_matrix(args.matrix, deadline=deadline)
+            if not is_connected(topology, deadline=deadline):
+                parser.error("fixed matrix must be connected with no isolates")
         except ValueError as error:
             parser.error(str(error))
-        if not is_connected(topology):
-            parser.error("fixed matrix must be connected with no isolates")
-        result = N3CegarSearch(topology, config).run()
+        except TimeoutError:
+            result = SearchResult(
+                "UNKNOWN", args.matrix, 0, 0, time.monotonic() - started,
+                "total time limit during topology construction", None,
+            )
+        else:
+            result = N3CegarSearch(topology, config).run(deadline)
         payload = {"mode": "fixed", **result.to_json()}
         exit_code = 1 if result.status == "INTERNAL_ERROR" else 0
     else:
