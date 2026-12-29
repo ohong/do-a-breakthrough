@@ -5,10 +5,14 @@ const { buildAdjacency, simulate, stateKey } = require("./simulator");
 
 function validateFixture(fixture) {
   const adjacency = buildAdjacency(fixture.graph);
-  assert.equal(fixture.sources.length, 2, "fixture must have exactly two sources");
+  assert(Array.isArray(fixture.sources), "fixture sources must be an array");
+  assert(
+    fixture.sources.length >= 2,
+    "fixture must have at least two sources (the five-node examples use exactly two sources)",
+  );
   assert.equal(
     new Set(fixture.sources).size,
-    2,
+    fixture.sources.length,
     "fixture sources must be distinct",
   );
   for (const source of fixture.sources) {
