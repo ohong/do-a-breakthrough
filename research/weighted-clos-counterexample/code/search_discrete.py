@@ -22,6 +22,8 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Iterator
 
+from search_output import prepare_output, write_result
+
 
 @dataclass(frozen=True)
 class SearchEdge:
@@ -290,16 +292,6 @@ def witness_json(
     }
 
 
-def write_witness(path: Path | None, witness: dict[str, object]) -> None:
-    text = json.dumps(witness, indent=2, sort_keys=True) + "\n"
-    if path is None:
-        print(text, end="")
-    else:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("x", encoding="utf-8") as file:
-            file.write(text)
-
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--left", type=int, default=3)
@@ -333,8 +325,7 @@ def parse_args() -> argparse.Namespace:
         parser.error("--seconds must be positive and finite")
     if args.edges > args.left * args.right * args.max_multiplicity:
         parser.error("edge count exceeds the multiplicity-matrix capacity")
-    if args.output is not None and (args.output.exists() or args.output.is_symlink()):
-        parser.error(f"--output already exists: {args.output}")
+    prepare_output(parser, args.output)
     return args
 
 
@@ -491,7 +482,7 @@ def main() -> int:
 
     elapsed = time.monotonic() - started
     if witness is not None:
-        write_witness(args.output, witness)
+        write_result(args.output, witness)
         summary = {
             "witness_found": True,
             "output": str(args.output) if args.output else "stdout",

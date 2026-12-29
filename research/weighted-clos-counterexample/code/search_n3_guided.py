@@ -24,6 +24,7 @@ from search_cegar import Topology, solver_timeout_ms, topology_from_multipliciti
 from search_n3 import Candidate, SearchConfig, canonical_key, parse_matrix
 from search_n3 import random_connected_topology, vertices
 from search_n3_alphabet import AlphabetSearch, solve
+from search_output import prepare_output, write_result
 
 
 ALPHABETS = {
@@ -493,8 +494,7 @@ def main(argv=None):
     if min(args.total_seconds, args.topology_seconds, args.samples_per_shape,
            args.max_iterations, args.max_proposals, args.colouring_samples) <= 0:
         parser.error("budgets, sample sizes and limits must be positive")
-    if args.output is not None and (args.output.exists() or args.output.is_symlink()):
-        parser.error(f"--output already exists: {args.output}")
+    prepare_output(parser, args.output)
     if args.mode == "controls":
         try:
             payload = controls(args, started + args.total_seconds)
@@ -503,12 +503,7 @@ def main(argv=None):
     else:
         payload = experiment(args, started)
     payload["elapsed_seconds"] = round(time.monotonic() - started, 6)
-    output = json.dumps(payload, indent=2, sort_keys=True) + "\n"
-    if args.output is None:
-        print(output, end="")
-    else:
-        with args.output.open("x") as file:
-            file.write(output)
+    write_result(args.output, payload)
     return 0 if payload.get("passed", True) else 1
 
 

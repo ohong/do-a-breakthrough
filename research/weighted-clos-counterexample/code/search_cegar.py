@@ -30,6 +30,8 @@ from typing import Iterator, Sequence
 
 import z3
 
+from search_output import prepare_output, write_result
+
 
 CAPACITY = Fraction(1, 1)
 
@@ -992,8 +994,6 @@ def main() -> int:
         validate_args(args)
     except ValueError as error:
         parser.error(str(error))
-    if args.output is not None and (args.output.exists() or args.output.is_symlink()):
-        parser.error(f"--output already exists: {args.output}")
 
     config = SearchConfig(
         colour_count=3,
@@ -1007,10 +1007,7 @@ def main() -> int:
 
     started = time.monotonic()
     deadline = started + args.total_seconds
-    if args.mode == "controls":
-        payload = run_controls(config, deadline)
-        exit_code = 0 if payload["passed"] is True else 1
-    elif args.mode == "fixed":
+    if args.mode == "fixed":
         try:
             topology = parse_matrix(args.matrix, deadline=deadline)
             if not is_connected(topology, deadline=deadline):
@@ -1018,6 +1015,13 @@ def main() -> int:
         except ValueError as error:
             parser.error(str(error))
         except TimeoutError:
+            topology = None
+    prepare_output(parser, args.output)
+    if args.mode == "controls":
+        payload = run_controls(config, deadline)
+        exit_code = 0 if payload["passed"] is True else 1
+    elif args.mode == "fixed":
+        if topology is None:
             result = TopologyResult(
                 "UNKNOWN", args.matrix, 0, 0, 0, 0, time.monotonic() - started,
                 "total time limit during topology construction",
@@ -1047,19 +1051,7 @@ def main() -> int:
         )
         exit_code = 0
 
-    output = json.dumps(payload, indent=2, sort_keys=True) + "\n"
-    if args.output is None:
-        sys.stdout.write(output)
-    else:
-        with args.output.open("x", encoding="utf-8") as file:
-            file.write(output)
-        print(
-            json.dumps(
-                {"event": "result_written", "path": str(args.output.resolve())},
-                sort_keys=True,
-            ),
-            file=sys.stderr,
-        )
+    write_result(args.output, payload, announce=True)
     return exit_code
 
 

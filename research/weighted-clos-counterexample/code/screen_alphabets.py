@@ -9,6 +9,8 @@ from math import inf, lcm
 from pathlib import Path
 import time
 
+from search_output import prepare_file
+
 
 def normalize_alphabet(weights, *, deadline=inf):
     check_deadline(deadline)
@@ -357,8 +359,7 @@ def write_wave2_catalog(directory):
     families = directory / "wave1-families-rescreen.json"
     targets = directory / "four-weight-targets.json"
     for path in (families, targets):
-        if path.exists() or path.is_symlink():
-            raise FileExistsError(f"catalog output already exists: {path}")
+        prepare_file(path, "catalog output")
     wave1_path = (Path(__file__).resolve().parents[1] /
                   "results/2026-12-09-three-weight-cegar/alphabet-scan.json")
     wave1 = json.loads(wave1_path.read_text())
@@ -368,7 +369,6 @@ def write_wave2_catalog(directory):
     }
     if not reports[targets]["passed"]:
         raise ValueError("Wave 2 named controls disagree with expected outcomes")
-    directory.mkdir(parents=True, exist_ok=True)
     for path, report in reports.items():
         with path.open("x", encoding="utf-8") as file:
             file.write(catalog_json(report) + "\n")
@@ -388,7 +388,7 @@ def main():
             parser.error("--mode wave2-catalog requires --output-dir")
         try:
             write_wave2_catalog(args.output_dir)
-        except FileExistsError as error:
+        except OSError as error:
             parser.error(str(error))
         return 0
     if args.mode == "wave2-controls":

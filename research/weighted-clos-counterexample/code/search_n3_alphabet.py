@@ -20,6 +20,7 @@ from screen_alphabets import (alphabet, block_load, check_deadline, integer_rate
 from search_cegar import Edge, Topology, permuted_matrix, solver_timeout_ms
 from search_n3 import (Candidate, N3CegarSearch, SearchConfig, canonical_key, parse_matrix,
                        random_connected_topology, vertices)
+from search_output import prepare_output, write_result
 
 
 class BudgetExceeded(TimeoutError):
@@ -369,55 +370,54 @@ def main():
             parser.error("--shapes must list positive dimensions such as 2x3,3x3")
         if min(args.edges) <= 0:
             parser.error("--edges must be positive")
-    if args.output is not None and (args.output.exists() or args.output.is_symlink()):
-        parser.error(f"--output already exists: {args.output}")
     config = SearchConfig(5, args.seed, args.solver_timeout_ms, args.topology_seconds,
                           args.max_iterations, 0)
-    if args.mode == "controls":
-        payload = controls(config, deadline)
-    else:
+    if args.mode != "controls":
         try:
             weights = alphabet(args.alphabet, deadline=deadline)
         except ZeroDivisionError:
             parser.error("--alphabet denominators must be nonzero")
         except ValueError:
             parser.error("--alphabet must list comma-separated weights in (0, 1], such as 3/4,1/2,1/3")
-        except (BudgetExceeded, TimeoutError):
-            if args.mode == "fixed":
-                payload = dict(results=[dict(status="UNKNOWN",
-                                             reason="total time limit during alphabet parsing")])
-            else:
-                payload = dict(topology_sampling_is_exhaustive=False, buckets=[],
-                               selected=0, unsearched=0, results=[],
-                               stop_reason="total time limit during alphabet parsing")
-            payload.update(require_s_gt_1=args.require_s_gt_1, global_colours=5)
+        except TimeoutError:
+            weights = None
+        if args.mode == "fixed" and weights is not None:
+            try:
+                topology = parse_matrix_bounded(args.matrix, deadline)
+            except ValueError as error:
+                parser.error(f"--matrix: {error}")
+            except BudgetExceeded:
+                topology = None
+    prepare_output(parser, args.output)
+    if args.mode == "controls":
+        payload = controls(config, deadline)
+    elif weights is None:
+        if args.mode == "fixed":
+            payload = dict(results=[dict(status="UNKNOWN",
+                                         reason="total time limit during alphabet parsing")])
         else:
-            if args.mode == "fixed":
-                try:
-                    topology = parse_matrix_bounded(args.matrix, deadline)
-                except ValueError as error:
-                    parser.error(f"--matrix: {error}")
-                except BudgetExceeded:
-                    result = dict(status="UNKNOWN",
-                                  reason="total time limit during topology construction")
-                else:
-                    result = solve(topology, config, weights, args.require_s_gt_1, deadline)
-                payload = dict(results=[result])
+            payload = dict(topology_sampling_is_exhaustive=False, buckets=[],
+                           selected=0, unsearched=0, results=[],
+                           stop_reason="total time limit during alphabet parsing")
+        payload.update(require_s_gt_1=args.require_s_gt_1, global_colours=5)
+    else:
+        if args.mode == "fixed":
+            if topology is None:
+                result = dict(status="UNKNOWN",
+                              reason="total time limit during topology construction")
             else:
-                payload = survey(args, config, weights, deadline)
-            payload.update(alphabet=list(map(str, weights)), require_s_gt_1=args.require_s_gt_1,
-                           global_colours=5)
+                result = solve(topology, config, weights, args.require_s_gt_1, deadline)
+            payload = dict(results=[result])
+        else:
+            payload = survey(args, config, weights, deadline)
+        payload.update(alphabet=list(map(str, weights)), require_s_gt_1=args.require_s_gt_1,
+                       global_colours=5)
     counts = Counter(result["status"] for result in payload["results"])
     payload.update(mode=args.mode, seed=args.seed,
                    z3_version=z3.get_version_string(), searched=len(payload["results"]),
                    elapsed_seconds=round(time.monotonic() - started, 6),
                    status_counts={s: counts[s] for s in ("SAT_WITNESS", "UNSAT_TOPOLOGY", "UNKNOWN")})
-    output = json.dumps(payload, indent=2, sort_keys=True)
-    if args.output:
-        with args.output.open("x") as file:
-            file.write(output + "\n")
-    else:
-        print(output)
+    write_result(args.output, payload)
     return 0 if payload.get("passed", True) else 1
 
 
