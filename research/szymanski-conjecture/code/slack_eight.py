@@ -6,8 +6,8 @@ import argparse
 from collections import Counter
 from itertools import permutations
 import json
-from pathlib import Path
 
+from evidence import fresh_output, write_new
 from slack_six import conjugate, cube_automorphisms, near_antipodal, total_displacement
 
 
@@ -160,14 +160,16 @@ def summarize(records):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=fresh_output, required=True)
     args = parser.parse_args()
     payload = generate()
     lines = [json.dumps(record, sort_keys=True, separators=(",", ":"))
              for record in payload["orbits"]]
     summary = json.dumps(payload["summary"], indent=2, sort_keys=True)
-    with args.output.open("x") as output:
-        output.write('{"orbits":[\n' + ',\n'.join(lines) + '\n],"summary":' + summary + '}\n')
+    write_new(
+        args.output,
+        '{"orbits":[\n' + ',\n'.join(lines) + '\n],"summary":' + summary + '}\n',
+    )
     print(summary)
 
 

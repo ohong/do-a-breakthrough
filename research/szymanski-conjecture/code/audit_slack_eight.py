@@ -266,6 +266,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--require-all-shortest", action="store_true")
     args = parser.parse_args()
+    if args.output.exists() or args.output.is_symlink():
+        parser.error(f"output already exists: {args.output}")
     try:
         report = audit(json.loads(args.input.read_text()))
         if args.require_all_shortest and report["unrestricted_witnesses"] != 0:
@@ -275,7 +277,9 @@ def main():
     except ValueError as error:
         raise SystemExit(str(error)) from None
     rendered = json.dumps(report, indent=2, sort_keys=True)
-    args.output.write_text(rendered + "\n")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("x") as output:
+        output.write(rendered + "\n")
     print(rendered)
 
 

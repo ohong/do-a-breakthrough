@@ -504,6 +504,8 @@ def main() -> int:
     paths.add_argument("--seed", type=int, default=1989)
     paths.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.output.exists() or args.output.is_symlink():
+        parser.error(f"output already exists: {args.output}")
 
     if args.command == "certificates":
         payload = audit_saved_certificates(
@@ -526,7 +528,8 @@ def main() -> int:
             args.seed,
         )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+    with args.output.open("x") as output:
+        output.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     print(json.dumps({key: value for key, value in payload.items() if key != "paths"}))
     return 0
 

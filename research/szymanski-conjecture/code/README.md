@@ -37,16 +37,17 @@ for each of the eight sources.
 )
 ```
 
-Add `--shortest-only` only for the calibration variant. Use fresh paths with
-`--output` to save the JSON or `--smt2` to save the formula. For `check.py`,
+Add `--shortest-only` only for the calibration variant. Use `--output` to save
+the JSON and `--smt2` to save the formula. Give each file a separate, unused
+path. The solvers and audits refuse to overwrite existing files. For `check.py`,
 exit status 0 means Z3 returned `sat` or `unsat`. Read the JSON to tell which.
 Exit status 1 indicates an error and 2 means Z3 returned `unknown`.
 
 ## Repeat the experiments
 
 To check the saved certificates, use the [re-entry commands](../handoff.md#re-entry-commands).
-To run the solver again, give each run its own directory. The batch allows
-20 seconds per instance.
+To run the solver again, give each batch a new or empty directory. The batch
+allows 20 seconds per instance.
 
 ```sh
 (

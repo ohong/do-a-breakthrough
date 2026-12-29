@@ -24,10 +24,10 @@ import argparse
 import itertools
 import json
 from collections import Counter, defaultdict
-from pathlib import Path
 from time import monotonic
 from typing import Iterable, Sequence
 
+from evidence import fresh_output, write_new
 from routing import MAX_TIMEOUT_MS, solve_routing, verify_paths
 
 
@@ -167,7 +167,7 @@ def permutation_from_cycles(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=fresh_output, required=True)
     parser.add_argument("--timeout-seconds", type=float, default=10.0)
     args = parser.parse_args()
     if not 0.001 <= args.timeout_seconds <= MAX_TIMEOUT_MS / 1000:
@@ -335,8 +335,7 @@ def main() -> None:
         "structured_q5_multifiber": structured_q5,
     }
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, indent=2) + "\n")
+    write_new(args.output, json.dumps(payload, indent=2) + "\n")
     compact = {
         key: value
         for key, value in payload.items()

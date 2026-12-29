@@ -132,6 +132,8 @@ def main() -> None:
     parser.add_argument("input", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.output.exists() or args.output.is_symlink():
+        parser.error(f"output already exists: {args.output}")
     payload = json.loads(args.input.read_text())
 
     expected = {
@@ -233,7 +235,8 @@ def main() -> None:
         "all_checks_passed": True,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2) + "\n")
+    with args.output.open("x") as output:
+        output.write(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 
 

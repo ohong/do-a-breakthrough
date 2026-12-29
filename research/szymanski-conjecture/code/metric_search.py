@@ -16,8 +16,8 @@ import argparse
 import heapq
 import json
 import random
-from pathlib import Path
 
+from evidence import fresh_output, write_new
 from routing import cube_arcs
 
 
@@ -143,7 +143,7 @@ def main() -> int:
     parser.add_argument("--dimension", type=int, default=5)
     parser.add_argument("--samples", type=int, default=200)
     parser.add_argument("--seed", type=int, default=1989)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=fresh_output, required=True)
     args = parser.parse_args()
     if args.dimension < 0:
         parser.error("dimension must be nonnegative")
@@ -183,8 +183,7 @@ def main() -> int:
         "certificate": strict,
         "best_sample": best,
     }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, indent=2) + "\n")
+    write_new(args.output, json.dumps(payload, indent=2) + "\n")
     print(json.dumps({key: value for key, value in payload.items() if key != "best_sample"}))
     if best is not None:
         print(
