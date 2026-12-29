@@ -34,7 +34,8 @@ instance appears to refute Theorem 4.3 of the same paper, but the five-node
 answer to Open Problem 2 does not rely on the theorem or on the proposed
 diagnosis of its proof.
 
-Run the standalone verifier with:
+Run the standalone verifier without arguments. It checks only the bundled
+examples and does not accept input files.
 
 ```sh
 node research/amnesiac-flooding-counterexample/code/cli.js
