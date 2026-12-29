@@ -2,7 +2,8 @@
 
 This checker deliberately does not import the routing solver.  It reconstructs
 the exhaustive Q_3 Delta=6 population, recomputes cube-automorphism orbits,
-and validates every stored path certificate directly from cube adjacency.
+checks the four structured Q_5 cases, and validates every stored path
+certificate directly from cube adjacency.
 """
 
 from __future__ import annotations
@@ -10,8 +11,26 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Sequence
+
+
+STRUCTURED_Q5 = {
+    "three_edge_transpositions_three_fibers": [[0, 1], [2, 3], [4, 5]],
+    "edge_plus_distance_two_transposition": [[8, 9], [0, 6]],
+    "edge_plus_length_two_path_three_cycle": [[8, 9], [0, 2, 6]],
+    "edge_plus_square": [[8, 9], [0, 2, 6, 4]],
+}
+
+
+def vertices(values: list[int], dimension: int) -> tuple[int, ...]:
+    if not isinstance(values, list) or any(
+        type(vertex) is not int or not 0 <= vertex < 1 << dimension
+        for vertex in values
+    ):
+        raise ValueError(f"invalid vertex list for Q{dimension}")
+    return tuple(values)
 
 
 def distance(left: int, right: int) -> int:
@@ -28,6 +47,19 @@ def complement_after(permutation: Sequence[int], dimension: int) -> tuple[int, .
     return tuple(mask ^ target for target in permutation)
 
 
+def check_cycles(permutation: Sequence[int], cycles: list[list[int]]) -> None:
+    moved = {source: target for source, target in enumerate(permutation)
+             if source != target}
+    for cycle in cycles:
+        if len(cycle) < 2:
+            raise ValueError("expected a nontrivial cycle")
+        for source, target in zip(cycle, cycle[1:] + cycle[:1]):
+            if type(source) is not int or moved.pop(source, None) != target:
+                raise ValueError("cycle does not match permutation")
+    if moved:
+        raise ValueError("missing cycles for permutation")
+
+
 def check_paths(
     dimension: int,
     permutation: Sequence[int],
@@ -40,7 +72,7 @@ def check_paths(
         raise ValueError("path keys are not exactly the cube vertices")
     used: set[tuple[int, int]] = set()
     for source, target in enumerate(permutation):
-        path = paths[str(source)]
+        path = vertices(paths[str(source)], dimension)
         if not path or path[0] != source or path[-1] != target:
             raise ValueError("wrong or missing path endpoint")
         if len(set(path)) != len(path):
@@ -108,7 +140,7 @@ def main() -> None:
         if displacement(permutation) == 6
     }
     records = payload["q3_all_delta_six_certificates"]
-    recorded = {tuple(record["tau"]) for record in records}
+    recorded = {vertices(record["tau"], 3) for record in records}
     if len(records) != len(recorded):
         raise ValueError("duplicate exhaustive Q3 certificate")
     if recorded != expected:
@@ -119,21 +151,37 @@ def main() -> None:
     for record in records:
         tau = tuple(record["tau"])
         sigma = complement_after(tau, 3)
-        if record["status"] != "sat" or tuple(record["sigma"]) != sigma:
+        if record["status"] != "sat" or vertices(record["sigma"], 3) != sigma:
             raise ValueError("bad Q3 solver record")
         arcs_checked += check_paths(3, sigma, record["paths"])
         certificates_checked += 1
 
-    orbit_keys = {canonical_conjugate(permutation, 3) for permutation in expected}
+    orbit_sizes = Counter(canonical_conjugate(tau, 3) for tau in expected)
     stored_orbits = payload["orbits"]
     stored_representatives = {
-        tuple(record["representative"]) for record in stored_orbits
+        vertices(record["representative"], 3) for record in stored_orbits
     }
-    if stored_representatives != orbit_keys:
-        raise ValueError("stored orbit representatives are incomplete or noncanonical")
+    if (len(stored_orbits) != len(orbit_sizes) or
+            stored_representatives != orbit_sizes.keys()):
+        raise ValueError("missing, duplicate, or noncanonical Q3 orbit")
 
+    signatures: Counter[str] = Counter()
     for orbit in stored_orbits:
         representative = tuple(orbit["representative"])
+        size = orbit["orbit_size_within_delta_six"]
+        if type(size) is not int or size != orbit_sizes[representative]:
+            raise ValueError(f"wrong Q3 orbit size for {representative}")
+        check_cycles(representative, orbit["cycles"])
+        sides = [tuple(distance(v, representative[v]) for v in cycle)
+                 for cycle in orbit["cycles"]]
+        signature = tuple(sorted(
+            (len(side), min(side[i:] + side[:i] for i in range(len(side))))
+            for side in sides
+        ))
+        if (orbit["cycle_costs"] != [sum(side) for side in sides] or
+                orbit["metric_signature"] != [[n, list(s)] for n, s in signature]):
+            raise ValueError(f"wrong Q3 cycle metadata for {representative}")
+        signatures[repr(signature)] += size
         for dimension, path_key in (
             (3, "q3_example_paths"),
             (4, "q4_lift_example_paths"),
@@ -146,20 +194,40 @@ def main() -> None:
             arcs_checked += check_paths(dimension, sigma, orbit[path_key])
             certificates_checked += 1
 
-    for record in payload["structured_q5_multifiber"]:
-        tau = tuple(record["tau"])
+    structured = payload["structured_q5_multifiber"]
+    if (len(structured) != len(STRUCTURED_Q5) or
+            {record["name"] for record in structured} != STRUCTURED_Q5.keys()):
+        raise ValueError("missing, duplicate, or unexpected structured Q5 case")
+    for record in structured:
+        tau = vertices(record["tau"], 5)
+        check_cycles(tau, STRUCTURED_Q5[record["name"]])
+        check_cycles(tau, record["cycles"])
         if displacement(tau) != 6:
             raise ValueError("structured Q5 tau does not have Delta=6")
         sigma = complement_after(tau, 5)
-        if record["status"] != "sat" or tuple(record["sigma"]) != sigma:
+        if record["status"] != "sat" or vertices(record["sigma"], 5) != sigma:
             raise ValueError("bad structured Q5 record")
         arcs_checked += check_paths(5, sigma, record["paths"])
         certificates_checked += 1
 
+    counts = payload["counts"]
+    if (counts["q3_delta_six_permutations"] != len(expected) or
+            counts["q3_cube_automorphism_orbits"] != len(orbit_sizes) or
+            counts["q3_metric_signatures"] != dict(signatures)):
+        raise ValueError("wrong Q3 population counts")
+    for group, count in (
+        ("q3_all_delta_six", len(expected)),
+        ("q4", len(orbit_sizes)),
+        ("q5", len(orbit_sizes)),
+        ("q5_structured_multifiber", len(STRUCTURED_Q5)),
+    ):
+        if payload["solver_results"][group] != {"sat": count}:
+            raise ValueError(f"wrong solver totals for {group}")
+
     result = {
         "checker": "audit_slack_six.py (stdlib only; no routing import)",
         "q3_delta_six_population": len(expected),
-        "q3_cube_automorphism_orbits": len(orbit_keys),
+        "q3_cube_automorphism_orbits": len(orbit_sizes),
         "certificates_checked": certificates_checked,
         "directed_arc_occurrences_checked": arcs_checked,
         "all_checks_passed": True,
