@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import itertools
 import json
+import os
 import random
 import re
 from collections import Counter
@@ -518,6 +519,11 @@ def main() -> int:
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error(f"output already exists: {args.output}")
+    for parent in args.output.parents:
+        if parent.exists() or parent.is_symlink():
+            if not parent.is_dir() or not os.access(parent, os.W_OK | os.X_OK):
+                parser.error(f"cannot write to directory: {parent}")
+            break
 
     if args.command == "certificates":
         payload = audit_saved_certificates(

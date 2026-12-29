@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import os
 import random
 from pathlib import Path
 
@@ -90,6 +91,8 @@ def main() -> int:
         args.output_dir.mkdir(parents=True, exist_ok=True)
         if any(args.output_dir.iterdir()):
             parser.error(f"--output-dir must be empty: {args.output_dir}")
+        if not os.access(args.output_dir, os.W_OK | os.X_OK):
+            parser.error(f"cannot write to directory: {args.output_dir}")
     except OSError as exc:
         parser.error(str(exc))
 

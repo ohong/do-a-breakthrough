@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import os
 from collections import Counter
 from pathlib import Path
 from typing import Sequence
@@ -255,6 +256,11 @@ def main() -> None:
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error(f"output already exists: {args.output}")
+    for parent in args.output.parents:
+        if parent.exists() or parent.is_symlink():
+            if not parent.is_dir() or not os.access(parent, os.W_OK | os.X_OK):
+                parser.error(f"cannot write to directory: {parent}")
+            break
     try:
         result = audit(json.loads(args.input.read_text(), object_pairs_hook=unique_object))
     except ValueError as exc:

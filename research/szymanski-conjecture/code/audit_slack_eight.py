@@ -8,6 +8,7 @@ from collections import Counter
 from functools import cache
 from itertools import permutations
 import json
+import os
 from pathlib import Path
 
 
@@ -294,6 +295,11 @@ def main():
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error(f"output already exists: {args.output}")
+    for parent in args.output.parents:
+        if parent.exists() or parent.is_symlink():
+            if not parent.is_dir() or not os.access(parent, os.W_OK | os.X_OK):
+                parser.error(f"cannot write to directory: {parent}")
+            break
     try:
         report = audit(json.loads(args.input.read_text(), object_pairs_hook=unique_object))
         if args.require_all_shortest and report["unrestricted_witnesses"] != 0:
