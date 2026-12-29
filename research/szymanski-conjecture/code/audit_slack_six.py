@@ -24,6 +24,15 @@ STRUCTURED_Q5 = {
 }
 
 
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        obj[key] = value
+    return obj
+
+
 def vertices(values: list[int], dimension: int) -> tuple[int, ...]:
     if not isinstance(values, list) or any(
         type(vertex) is not int or not 0 <= vertex < 1 << dimension
@@ -134,7 +143,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error(f"output already exists: {args.output}")
-    payload = json.loads(args.input.read_text())
+    payload = json.loads(args.input.read_text(), object_pairs_hook=unique_object)
 
     expected = {
         tuple(permutation)
@@ -241,4 +250,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"audit_slack_six.py: error: {exc}") from None

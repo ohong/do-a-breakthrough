@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from evidence import fresh_output, write_new
+from independent_verify import unique_object
 from routing import RoutingResult, solve_routing
 
 
@@ -87,7 +88,7 @@ def main() -> int:
         if output.is_relative_to(smt2) or smt2.is_relative_to(output):
             parser.error("--output and --smt2 must name separate files")
 
-    payload = json.loads(args.instance.read_text())
+    payload = json.loads(args.instance.read_text(), object_pairs_hook=unique_object)
     if not isinstance(payload, dict) or not isinstance(payload.get("permutation"), list):
         parser.error("expected a JSON object with dimension and a permutation list")
     result = solve_routing(

@@ -22,6 +22,15 @@ EXPECTED_ORBITS = (
 )
 
 
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        obj[key] = value
+    return obj
+
+
 def symmetries(dimension):
     coordinates = tuple(1 << index for index in range(dimension))
     for axes in permutations(coordinates):
@@ -269,7 +278,7 @@ def main():
     if args.output.exists() or args.output.is_symlink():
         parser.error(f"output already exists: {args.output}")
     try:
-        report = audit(json.loads(args.input.read_text()))
+        report = audit(json.loads(args.input.read_text(), object_pairs_hook=unique_object))
         if args.require_all_shortest and report["unrestricted_witnesses"] != 0:
             raise ValueError(
                 f"expected zero unrestricted witnesses, found {report['unrestricted_witnesses']}"

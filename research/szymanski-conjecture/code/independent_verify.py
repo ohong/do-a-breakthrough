@@ -98,9 +98,18 @@ def verify_certificate(record: dict[str, Any]) -> dict[str, int]:
     return {"sources": order, "used_directed_arcs": used_count}
 
 
+def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        obj[key] = value
+    return obj
+
+
 def _load_object(path: Path) -> dict[str, Any]:
     try:
-        parsed = json.loads(path.read_text())
+        parsed = json.loads(path.read_text(), object_pairs_hook=unique_object)
     except ValueError as exc:
         raise ValueError(f"{path}: {exc}") from exc
     if not isinstance(parsed, dict):

@@ -13,6 +13,15 @@ FILES = {"base-q2.json", "base-q3.json", "fixed-pair-q3.json",
          "residual-q4.json", "stress.json"}
 
 
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        obj[key] = value
+    return obj
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -180,7 +189,10 @@ def check_q4(records):
 
 def audit(directory):
     verify_checksums(directory)
-    data = {name: json.loads((directory / name).read_text()) for name in FILES}
+    data = {
+        name: json.loads((directory / name).read_text(), object_pairs_hook=unique_object)
+        for name in FILES
+    }
     q2, q3 = data["base-q2.json"], data["base-q3.json"]
     check_population(2, q2)
     check_population(3, q3)
@@ -213,4 +225,7 @@ def audit(directory):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    print(json.dumps(audit(parser.parse_args().directory), sort_keys=True))
+    try:
+        print(json.dumps(audit(parser.parse_args().directory), sort_keys=True))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"audit_d_plus_two.py: error: {exc}") from None
