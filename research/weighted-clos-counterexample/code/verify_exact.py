@@ -77,9 +77,18 @@ def parse_string_list(value: Any, context: str) -> list[str]:
     return value
 
 
+def parse_cegar_id(value: Any, context: str) -> str:
+    require(type(value) in (int, str) and value != "", f"{context} is invalid")
+    return str(value)
+
+
+def require_count(value: Any, expected: int, context: str) -> None:
+    require(type(value) is int and value == expected, f"{context} must be the integer {expected}")
+
+
 def normalize_cegar_witness(raw: dict[str, Any]) -> dict[str, Any]:
-    require(raw.get("target_n") == 2, "CEGAR target_n must equal 2")
-    require(raw.get("global_colours") == 3, "CEGAR global_colours must equal 3")
+    require_count(raw.get("target_n"), 2, "CEGAR target_n")
+    require_count(raw.get("global_colours"), 3, "CEGAR global_colours")
     topology = raw.get("topology")
     require(isinstance(topology, dict), "CEGAR topology must be an object")
     left = parse_string_list(topology.get("left_vertices"), "topology.left_vertices")
@@ -106,18 +115,16 @@ def normalize_cegar_witness(raw: dict[str, Any]) -> dict[str, Any]:
     observed = {(u, v): 0 for u in left for v in right}
     for index, item in enumerate(edge_values):
         require(isinstance(item, dict), f"CEGAR edges[{index}] must be an object")
-        identifier = item.get("id")
-        require(
-            (isinstance(identifier, str) and identifier)
-            or (isinstance(identifier, int) and not isinstance(identifier, bool)),
-            f"CEGAR edges[{index}].id is invalid",
-        )
+        identifier = parse_cegar_id(item.get("id"), f"CEGAR edges[{index}].id")
         u, v = item.get("left"), item.get("right")
-        require((u, v) in observed, f"CEGAR edge {identifier!r} has an unknown endpoint")
+        require(
+            isinstance(u, str) and isinstance(v, str) and (u, v) in observed,
+            f"CEGAR edge {identifier!r} has an unknown endpoint",
+        )
         observed[(u, v)] += 1
         normalized_edges.append(
             {
-                "id": str(identifier),
+                "id": identifier,
                 "left": u,
                 "right": v,
                 "weight": item.get("weight"),
@@ -133,22 +140,17 @@ def normalize_cegar_witness(raw: dict[str, Any]) -> dict[str, Any]:
     raw_bins = raw.get("local_two_bins")
     require(isinstance(raw_bins, dict), "CEGAR local_two_bins must be an object")
     normalized_bins: dict[str, Any] = {}
-    for name in left:
-        require(name in raw_bins, f"CEGAR bins missing left vertex {name}")
-        normalized_bins[f"L:{name}"] = [
-            [str(identifier) for identifier in bin_edges]
-            if isinstance(bin_edges, list)
-            else bin_edges
-            for bin_edges in raw_bins[name]
-        ] if isinstance(raw_bins[name], list) else raw_bins[name]
-    for name in right:
-        require(name in raw_bins, f"CEGAR bins missing right vertex {name}")
-        normalized_bins[f"R:{name}"] = [
-            [str(identifier) for identifier in bin_edges]
-            if isinstance(bin_edges, list)
-            else bin_edges
-            for bin_edges in raw_bins[name]
-        ] if isinstance(raw_bins[name], list) else raw_bins[name]
+    for side, names in (("L", left), ("R", right)):
+        for name in names:
+            vertex = f"{side}:{name}"
+            groups = raw_bins.get(name)
+            require(isinstance(groups, list), f"CEGAR bins missing or invalid for {vertex}")
+            normalized_bins[vertex] = []
+            for index, group in enumerate(groups):
+                require(isinstance(group, list), f"{vertex} bin {index} must be a list")
+                normalized_bins[vertex].append(
+                    [parse_cegar_id(item, f"{vertex} bin {index} edge id") for item in group]
+                )
     require(
         set(raw_bins) == set(left) | set(right),
         "CEGAR local_two_bins contains unknown or ambiguous vertex keys",
@@ -167,10 +169,10 @@ def normalize_cegar_witness(raw: dict[str, Any]) -> dict[str, Any]:
 
 def normalize_witness(raw: Any) -> dict[str, Any]:
     require(isinstance(raw, dict), "top-level JSON value must be an object")
-    if raw.get("schema") not in {
+    if raw.get("schema") not in (
         "weighted-clos-n2-v1",
         "weighted-clos-counterexample-v1",
-    }:
+    ):
         wrapped = raw.get("witness")
         require(isinstance(wrapped, dict), "unsupported schema and no witness object found")
         raw = wrapped
@@ -191,8 +193,8 @@ def parse_witness(
 
     claim = raw.get("claim")
     require(isinstance(claim, dict), "claim must be an object")
-    require(claim.get("n") == 2, "claim.n must equal 2")
-    require(claim.get("colors") == 3, "claim.colors must equal 3")
+    require_count(claim.get("n"), 2, "claim.n")
+    require_count(claim.get("colors"), 3, "claim.colors")
 
     edge_values = raw.get("edges")
     require(isinstance(edge_values, list) and edge_values, "edges must be a nonempty list")
@@ -205,8 +207,12 @@ def parse_witness(
         u, v = item.get("left"), item.get("right")
         require(isinstance(identifier, str) and identifier, f"edges[{index}].id is invalid")
         require(identifier not in seen_ids, f"duplicate edge id {identifier!r}")
-        require(u in left_set, f"edge {identifier!r} has unknown left endpoint")
-        require(v in right_set, f"edge {identifier!r} has unknown right endpoint")
+        require(
+            isinstance(u, str) and u in left_set, f"edge {identifier!r} has unknown left endpoint"
+        )
+        require(
+            isinstance(v, str) and v in right_set, f"edge {identifier!r} has unknown right endpoint"
+        )
         weight = parse_fraction(item.get("weight"), f"edge {identifier!r} weight")
         seen_ids.add(identifier)
         edges.append(Edge(identifier, u, v, weight))
@@ -359,10 +365,16 @@ def find_three_colouring(
     return (assignment.copy() if colourable else None), nodes
 
 
+def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    require(len(result) == len(pairs), "duplicate JSON object key")
+    return result
+
+
 def verify(path: Path, max_nodes: int | None) -> dict[str, Any]:
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        raw = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    except (OSError, ValueError) as exc:
         raise VerificationError(f"cannot read JSON witness: {exc}") from exc
     left, right, edges, bins, claimed_exact = parse_witness(raw)
     incident = check_graph_and_bins(left, right, edges, bins, claimed_exact)
