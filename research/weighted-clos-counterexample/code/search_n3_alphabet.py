@@ -47,7 +47,10 @@ def topology_from_multiplicities_bounded(left_count, right_count, multiplicities
 
 def parse_matrix_bounded(text, deadline):
     check_total_budget(deadline)
-    rows = [tuple(int(token) for token in row.split(",")) for row in text.split(";")]
+    try:
+        rows = [tuple(int(token) for token in row.split(",")) for row in text.split(";")]
+    except ValueError:
+        raise ValueError("matrix entries must be integers") from None
     columns = len(rows[0])
     if not columns or any(len(row) != columns for row in rows):
         raise ValueError("matrix rows must be nonempty and equal length")
@@ -375,6 +378,10 @@ def main():
     else:
         try:
             weights = alphabet(args.alphabet, deadline=deadline)
+        except ZeroDivisionError:
+            parser.error("--alphabet denominators must be nonzero")
+        except ValueError:
+            parser.error("--alphabet must list comma-separated weights in (0, 1], such as 3/4,1/2,1/3")
         except (BudgetExceeded, TimeoutError):
             if args.mode == "fixed":
                 payload = dict(results=[dict(status="UNKNOWN",
@@ -388,6 +395,8 @@ def main():
             if args.mode == "fixed":
                 try:
                     topology = parse_matrix_bounded(args.matrix, deadline)
+                except ValueError as error:
+                    parser.error(f"--matrix: {error}")
                 except BudgetExceeded:
                     result = dict(status="UNKNOWN",
                                   reason="total time limit during topology construction")
