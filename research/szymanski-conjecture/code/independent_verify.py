@@ -151,8 +151,48 @@ def _check_totals(summary: dict[str, Any], records: list[dict[str, Any]]) -> Non
         raise ValueError("summary planned_instances does not match the batch")
 
 
+def _check_calibration(cases: dict[str, dict[str, Any]], require_full: bool) -> None:
+    actual = {
+        (name, row["dimension"], tuple(row["permutation"]), row["shortest_only"])
+        for name, row in cases.items()
+    }
+    exhaustive = {
+        (f"q{d}-exhaustive-{index:02d}{suffix}", d, permutation, shortest)
+        for d in (1, 2)
+        for index, permutation in enumerate(itertools.permutations(range(1 << d)))
+        for suffix, shortest in (("", False), ("-shortest", True))
+    }
+    if not require_full:
+        exhaustive = {case for case in exhaustive if case[0] in cases}
+    if missing := exhaustive - actual:
+        raise ValueError(f"missing or incorrect exhaustive calibration: {min(missing)[0]}")
+    if not require_full:
+        return
+
+    # Q3 and Q4 repeat each structured input in both modes. Q5 is unrestricted.
+    remaining = actual - exhaustive
+    for dimension, count in ((3, 6), (4, 6), (5, 8)):
+        base = {
+            (name, d, perm, shortest) for name, d, perm, shortest in remaining
+            if d == dimension and not shortest
+        }
+        if len(base) != count or len({case[2] for case in base}) != count:
+            raise ValueError(f"expected {count} distinct unrestricted Q{dimension} cases")
+        remaining -= base
+        if dimension in (3, 4):
+            paired = {(name + "-shortest", d, perm, True) for name, d, perm, _ in base}
+            if paired - remaining:
+                raise ValueError(f"missing or incorrect Q{dimension} shortest-path controls")
+            remaining -= paired
+    if remaining:
+        raise ValueError(f"unexpected calibration case: {min(remaining)[0]}")
+
+
 def audit_saved_certificates(
-    results_dir: Path, require_shortest_witness: str | None = None
+    results_dir: Path,
+    require_shortest_witness: str | None = None,
+    *,
+    require_calibration_batch: bool = False,
 ) -> dict[str, Any]:
     summary = _load_object(results_dir / "summary.json")
     records = summary.get("records")
@@ -174,6 +214,7 @@ def audit_saved_certificates(
     for name, row in cases.items():
         _check_result(row, instances[name], f"summary {name}")
     _check_totals(summary, records)
+    _check_calibration(cases, require_calibration_batch)
 
     # Retries share a primary instance but have their own outcome and no summary row.
     result_files = sorted(results_dir.glob("*.result.json"))
@@ -440,6 +481,11 @@ def main() -> int:
     audit = subparsers.add_parser("certificates")
     audit.add_argument("results_dir", type=Path)
     audit.add_argument(
+        "--require-calibration-batch",
+        action="store_true",
+        help="require the complete 84-case calibration batch, including exhaustive Q1 and Q2",
+    )
+    audit.add_argument(
         "--require-shortest-witness",
         metavar="FILENAME",
         help=(
@@ -460,7 +506,10 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.command == "certificates":
-        payload = audit_saved_certificates(args.results_dir, args.require_shortest_witness)
+        payload = audit_saved_certificates(
+            args.results_dir, args.require_shortest_witness,
+            require_calibration_batch=args.require_calibration_batch,
+        )
     elif args.command == "alternate-solve":
         instance = _load_object(args.instance)
         payload = alternate_boolean_degree_solve(

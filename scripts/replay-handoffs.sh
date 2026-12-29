@@ -45,6 +45,7 @@ python3 -m unittest discover -s weighted-clos-counterexample/code -p 'test_searc
 cd szymanski-conjecture
 results=results/2026-07-23-exact-routing
 python3 code/independent_verify.py certificates "$results" \
+    --require-calibration-batch \
     --require-shortest-witness audit-q5-high-distance-random-a-shortest-path-search-240s.json \
     --output "$work/certificates.json"
 cmp "$results/audit-certificate-verification.json" "$work/certificates.json"

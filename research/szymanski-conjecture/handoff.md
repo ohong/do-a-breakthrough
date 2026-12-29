@@ -91,6 +91,7 @@ reports to the temporary directory printed below.
   six=../results/2026-07-23-slack-six
   python3 -B -m unittest -v test_routing.py
   python3 -B independent_verify.py certificates "$batch" \
+    --require-calibration-batch \
     --require-shortest-witness audit-q5-high-distance-random-a-shortest-path-search-240s.json \
     --output "$work/certificates.json"
   cmp "$batch/audit-certificate-verification.json" "$work/certificates.json"
@@ -101,9 +102,11 @@ reports to the temporary directory printed below.
 )
 ```
 
-Both `cmp` commands should be silent. The first report counts the 83 original
-SAT certificates. The verifier also checks the separate Q5 witness without
-changing the original counts. The slack-six audit checks 961 certificates.
+Both `cmp` commands should be silent. The calibration check covers every
+permutation of Q1 and Q2 in both modes, six distinct inputs each for Q3 and Q4
+in both modes, and eight distinct unrestricted Q5 inputs. The first report
+counts the 83 original SAT certificates. The verifier checks the separate Q5
+witness without changing those counts. The slack-six audit checks 961 certificates.
 
 Git tracks the saved evidence and ignores new research files by default.
 The [repository replay](../../README.md#replay-the-saved-studies) also checks
