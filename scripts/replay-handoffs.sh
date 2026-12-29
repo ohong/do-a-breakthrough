@@ -44,8 +44,14 @@ python3 -m unittest discover -s weighted-clos-counterexample/code -p 'test_searc
 
 cd szymanski-conjecture
 results=results/2026-07-23-exact-routing
-python3 code/independent_verify.py certificates "$results" --output "$work/certificates.json"
+python3 code/independent_verify.py certificates "$results" \
+    --require-shortest-witness audit-q5-high-distance-random-a-shortest-path-search-240s.json \
+    --output "$work/certificates.json"
 cmp "$results/audit-certificate-verification.json" "$work/certificates.json"
+
+results=results/2026-07-23-slack-six
+python3 code/audit_slack_six.py "$results/exhaustive-and-lifts.json" --output "$work/slack-six-audit.json"
+cmp "$results/independent-audit.json" "$work/slack-six-audit.json"
 
 results=results/2026-12-09-slack-eight
 python3 - "$results" <<'PYTHON'

@@ -7,8 +7,15 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 from routing import RoutingResult, solve_routing
+
+
+class CheckParser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        # Reserve exit status 2 for a genuine solver "unknown".
+        self.exit(1, f"{self.prog}: error: {message}\n")
 
 
 def _result_json(result: RoutingResult) -> dict[str, object]:
@@ -30,7 +37,7 @@ def _result_json(result: RoutingResult) -> dict[str, object]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
+    parser = CheckParser(
         description="Check directed arc-disjoint routing in Q_d"
     )
     parser.add_argument("instance", type=Path, help="JSON instance file")
@@ -43,7 +50,7 @@ def main() -> int:
         "--timeout-seconds",
         type=float,
         default=240.0,
-        help="Z3 timeout, default 240 seconds",
+        help="Z3 timeout in seconds (0.001 to 295, default 240)",
     )
     parser.add_argument("--output", type=Path, help="write result JSON here")
     parser.add_argument(
@@ -52,12 +59,14 @@ def main() -> int:
         help="also preserve the exact SMT-LIB instance",
     )
     args = parser.parse_args()
-    if args.timeout_seconds <= 0 or args.timeout_seconds > 295:
-        parser.error("timeout must be in (0, 295] seconds")
+    if not 0.001 <= args.timeout_seconds <= 295:
+        parser.error("timeout must be in [0.001, 295] seconds")
 
     payload = json.loads(args.instance.read_text())
+    if not isinstance(payload, dict) or not isinstance(payload.get("permutation"), list):
+        parser.error("expected a JSON object with dimension and a permutation list")
     result = solve_routing(
-        payload["dimension"],
+        payload.get("dimension"),
         payload["permutation"],
         shortest_only=args.shortest_only,
         timeout_ms=round(args.timeout_seconds * 1000),
@@ -78,4 +87,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"check.py: error: {exc}") from None

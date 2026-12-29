@@ -81,8 +81,8 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--timeout-seconds", type=float, default=20.0)
     args = parser.parse_args()
-    if not 0 < args.timeout_seconds <= 295:
-        parser.error("timeout must be in (0, 295] seconds")
+    if not 0.001 <= args.timeout_seconds <= 295:
+        parser.error("timeout must be in [0.001, 295] seconds")
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     work: list[tuple[str, int, list[int], bool]] = []

@@ -145,6 +145,10 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=1989)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.dimension < 0:
+        parser.error("dimension must be nonnegative")
+    if args.samples < 0:
+        parser.error("samples must be nonnegative")
 
     best: dict[str, object] | None = None
     strict: dict[str, object] | None = None

@@ -13,6 +13,7 @@ import argparse
 import itertools
 import json
 import random
+import re
 from collections import Counter
 from pathlib import Path
 from time import monotonic
@@ -20,15 +21,15 @@ from typing import Any
 
 
 def _validate_permutation(dimension: int, permutation: object) -> list[int]:
-    if not isinstance(dimension, int) or dimension < 0:
+    if type(dimension) is not int or dimension < 0:
         raise ValueError("dimension must be a nonnegative integer")
     if not isinstance(permutation, list):
         raise ValueError("permutation must be a JSON list")
-    order = 1 << dimension
-    if len(permutation) != order or any(
-        not isinstance(value, int) for value in permutation
-    ):
-        raise ValueError("wrong permutation length or noninteger entry")
+    order = len(permutation)
+    if dimension >= order.bit_length() or order != 1 << dimension:
+        raise ValueError("permutation length must be 2**dimension")
+    if any(type(value) is not int for value in permutation):
+        raise ValueError("permutation entries must be integers")
     if sorted(permutation) != list(range(order)):
         raise ValueError("not a permutation of the cube vertices")
     return permutation
@@ -38,19 +39,26 @@ def _distance(left: int, right: int) -> int:
     return (left ^ right).bit_count()
 
 
-def verify_certificate(record: dict[str, Any]) -> dict[str, int]:
-    """Validate a SAT record without consulting its formula or solver."""
+def _instance(record: dict[str, Any]) -> tuple[int, list[int]]:
     dimension = record.get("dimension")
     permutation = _validate_permutation(dimension, record.get("permutation"))
-    if "total_hamming_distance" in record and record["total_hamming_distance"] != sum(
-        _distance(source, target) for source, target in enumerate(permutation)
+    if "shortest_only" in record and type(record["shortest_only"]) is not bool:
+        raise ValueError("shortest_only must be a boolean")
+    distance = sum(_distance(s, t) for s, t in enumerate(permutation))
+    for field, expected in (
+        ("total_hamming_distance", distance),
+        ("directed_arc_count", dimension * len(permutation)),
     ):
-        raise ValueError("recorded total_hamming_distance is incorrect")
-    if (
-        "directed_arc_count" in record
-        and record["directed_arc_count"] != dimension * (1 << dimension)
-    ):
-        raise ValueError("recorded directed_arc_count is incorrect")
+        if field in record and (
+            type(record[field]) is not int or record[field] != expected
+        ):
+            raise ValueError(f"recorded {field} is incorrect")
+    return dimension, permutation
+
+
+def verify_certificate(record: dict[str, Any]) -> dict[str, int]:
+    """Validate a SAT record without consulting its formula or solver."""
+    dimension, permutation = _instance(record)
     paths = record.get("paths")
     if not isinstance(paths, dict):
         raise ValueError("SAT record has no path map")
@@ -65,7 +73,7 @@ def verify_certificate(record: dict[str, Any]) -> dict[str, int]:
         path = paths[str(source)]
         if not isinstance(path, list) or not path:
             raise ValueError(f"source {source}: path is absent or empty")
-        if any(not isinstance(vertex, int) for vertex in path):
+        if any(type(vertex) is not int for vertex in path):
             raise ValueError(f"source {source}: noninteger vertex")
         if path[0] != source or path[-1] != target:
             raise ValueError(f"source {source}: wrong endpoints")
@@ -90,50 +98,136 @@ def verify_certificate(record: dict[str, Any]) -> dict[str, int]:
 
 
 def _load_object(path: Path) -> dict[str, Any]:
-    parsed = json.loads(path.read_text())
+    try:
+        parsed = json.loads(path.read_text())
+    except ValueError as exc:
+        raise ValueError(f"{path}: {exc}") from exc
     if not isinstance(parsed, dict):
         raise ValueError(f"{path}: JSON top level is not an object")
     return parsed
 
 
-def audit_saved_certificates(results_dir: Path) -> dict[str, Any]:
+def _check_result(
+    record: dict[str, Any],
+    instance: dict[str, Any],
+    label: str,
+    *,
+    allowed_without_paths: tuple[str, ...] = ("unknown", "unsat"),
+) -> None:
+    try:
+        status = record.get("status")
+        if status == "sat":
+            verify_certificate(record)
+        elif status in allowed_without_paths and record.get("paths") is None:
+            _instance(record)
+        else:
+            raise ValueError(f"invalid result for status {status!r}")
+        if (record["dimension"], record["permutation"]) != _instance(instance):
+            raise ValueError("mismatch with saved instance")
+        if "shortest_only" not in record:
+            raise ValueError("missing shortest_only mode")
+        if "shortest_only" in instance and record["shortest_only"] != instance["shortest_only"]:
+            raise ValueError("mode differs from instance")
+    except ValueError as exc:
+        raise ValueError(f"{label}: {exc}") from exc
+
+
+def _check_totals(summary: dict[str, Any], records: list[dict[str, Any]]) -> None:
+    counts = Counter(record["status"] for record in records)
+    expected = {key: counts[key] for key in ("sat", "unsat", "unknown")}
+    reported = summary.get("status_counts")
+    if reported != expected or any(type(n) is not int for n in reported.values()):
+        raise ValueError("summary status_counts do not match the batch")
+    stopped = any(
+        row["status"] == "unsat" and not row["shortest_only"] for row in records
+    )
+    if summary.get("unrestricted_unsat_found") is not stopped:
+        raise ValueError("summary unrestricted_unsat_found does not match the batch")
+    completed = summary.get("completed_instances")
+    planned = summary.get("planned_instances")
+    if type(completed) is not int or completed != len(records):
+        raise ValueError("summary completed_instances does not match the batch")
+    if type(planned) is not int or planned < completed or (planned > completed and not stopped):
+        raise ValueError("summary planned_instances does not match the batch")
+
+
+def audit_saved_certificates(
+    results_dir: Path, require_shortest_witness: str | None = None
+) -> dict[str, Any]:
+    summary = _load_object(results_dir / "summary.json")
+    records = summary.get("records")
+    if not isinstance(records, list) or not records:
+        raise ValueError("summary must contain a nonempty list of records")
+    cases: dict[str, dict[str, Any]] = {}
+    for record in records:
+        name = record.get("name") if isinstance(record, dict) else None
+        if not isinstance(name, str) or not name or name in cases:
+            raise ValueError(f"summary has a missing or duplicate case name: {name!r}")
+        cases[name] = record
+
+    instances = {
+        path.name.removesuffix(".instance.json"): _load_object(path)
+        for path in results_dir.glob("*.instance.json")
+    }
+    if instances.keys() != cases.keys():
+        raise ValueError("saved instances do not match the cases in summary.json")
+    for name, row in cases.items():
+        _check_result(row, instances[name], f"summary {name}")
+    _check_totals(summary, records)
+
+    # Retries share a primary instance but have their own outcome and no summary row.
     result_files = sorted(results_dir.glob("*.result.json"))
     outcomes: list[dict[str, Any]] = []
-    checked_file_sats = 0
+    missing = set(cases)
     for result_path in result_files:
+        name = result_path.name.removesuffix(".result.json")
         record = _load_object(result_path)
-        status = record.get("status")
-        outcome: dict[str, Any] = {"file": result_path.name, "status": status}
-        if status == "sat":
-            instance_name = result_path.name.removesuffix(".result.json") + ".instance.json"
-            instance = _load_object(results_dir / instance_name)
-            if (
-                record.get("dimension") != instance.get("dimension")
-                or record.get("permutation") != instance.get("permutation")
-            ):
-                raise ValueError(f"{result_path.name}: mismatch with {instance_name}")
-            outcome.update(verify_certificate(record))
-            checked_file_sats += 1
-        elif status not in {"unknown", "unsat"}:
-            raise ValueError(f"{result_path.name}: unexpected status {status!r}")
-        outcomes.append(outcome)
+        if name in cases:
+            missing.remove(name)
+            if record.get("name") != name or record.get("status") != cases[name]["status"]:
+                raise ValueError(f"{result_path.name}: name or status differs from summary")
+        else:
+            retry = re.fullmatch(r"(.+)\.retry-\d+s", name)
+            if not retry or retry[1] not in cases:
+                raise ValueError(f"{result_path.name}: no matching case in summary")
+            name = retry[1]
+            if record.get("name", name) != name:
+                raise ValueError(f"{result_path.name}: retry case name mismatch")
+        _check_result(record, instances[name], result_path.name)
+        if record["shortest_only"] != cases[name]["shortest_only"]:
+            raise ValueError(f"{result_path.name}: mode differs from summary")
+        outcomes.append({"file": result_path.name, "status": record["status"]})
+    if missing:
+        raise ValueError(f"missing result for {min(missing)}")
 
-    summary = _load_object(results_dir / "summary.json")
-    summary_sats = 0
-    for record in summary.get("records", []):
-        if not isinstance(record, dict):
-            raise ValueError("summary has a non-object record")
-        if record.get("status") == "sat":
-            verify_certificate(record)
-            summary_sats += 1
+    # Optional searches may exhaust their budget. Only a SAT witness can settle an unknown.
+    attempts = {
+        p.name: p for p in results_dir.glob("audit-*-shortest-path-search-*.json")
+    }
+    if require_shortest_witness is not None and require_shortest_witness not in attempts:
+        raise ValueError(f"missing shortest-path witness: {require_shortest_witness}")
+    for filename, path in attempts.items():
+        name = filename.removeprefix("audit-").rsplit("-shortest-path-search-", 1)[0]
+        if name not in cases:
+            raise ValueError(f"{filename}: no matching case in summary")
+        required = filename == require_shortest_witness
+        if required and cases[name]["status"] != "unknown":
+            raise ValueError(f"{filename}: no matching unknown case")
+        attempt = _load_object(path)
+        if attempt.get("shortest_only") is not True:
+            raise ValueError(f"{filename}: expected a shortest-path search")
+        _check_result(
+            attempt, instances[name], filename,
+            allowed_without_paths=() if required else ("inconclusive",),
+        )
 
-    status_counts = Counter(str(item["status"]) for item in outcomes)
+    status_counts = Counter(item["status"] for item in outcomes)
     return {
         "checker": "independent_verify.py (stdlib JSON/cube validator; no routing import)",
         "result_files": len(result_files),
         "status_counts": dict(sorted(status_counts.items())),
-        "sat_certificates_checked_in_result_files": checked_file_sats,
-        "sat_certificates_checked_in_summary": summary_sats,
+        "sat_certificates_checked_in_result_files": status_counts["sat"],
+        "sat_certificates_checked_in_summary": summary["status_counts"]["sat"],
         "non_sat_records": [item for item in outcomes if item["status"] != "sat"],
         "all_checked_certificates_valid": True,
     }
@@ -150,9 +244,11 @@ def alternate_boolean_degree_solve(
     hence a source-target path plus optional directed cycles.  This is an exact
     formulation of unrestricted routing, not a path-length restriction.
     """
+    permutation = _validate_permutation(dimension, permutation)
+    if not 0.001 <= timeout_seconds < 300:
+        raise ValueError("timeout must be in [0.001, 300) seconds")
     import z3
 
-    permutation = _validate_permutation(dimension, permutation)
     order = 1 << dimension
     arcs = tuple(
         (tail, tail ^ (1 << coordinate))
@@ -194,12 +290,9 @@ def alternate_boolean_degree_solve(
             else:
                 solver.add(exactly(outs, 1) == exactly(ins, 1))
 
-    for tail, head in arcs:
-        solver.add(
-            z3.AtMost(
-                *(variables[(source, tail, head)] for source in active), 1
-            )
-        )
+    if active:
+        for tail, head in arcs:
+            solver.add(z3.AtMost(*(variables[(s, tail, head)] for s in active), 1))
 
     started = monotonic()
     outcome = solver.check()
@@ -346,6 +439,14 @@ def main() -> int:
     subparsers = parser.add_subparsers(dest="command", required=True)
     audit = subparsers.add_parser("certificates")
     audit.add_argument("results_dir", type=Path)
+    audit.add_argument(
+        "--require-shortest-witness",
+        metavar="FILENAME",
+        help=(
+            "require a SAT witness for a previously unknown case inside results_dir, "
+            "named audit-<case>-shortest-path-search-<limit>.json"
+        ),
+    )
     audit.add_argument("--output", type=Path, required=True)
     solve = subparsers.add_parser("alternate-solve")
     solve.add_argument("instance", type=Path)
@@ -359,10 +460,8 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.command == "certificates":
-        payload = audit_saved_certificates(args.results_dir)
+        payload = audit_saved_certificates(args.results_dir, args.require_shortest_witness)
     elif args.command == "alternate-solve":
-        if not 0 < args.timeout_seconds < 300:
-            parser.error("timeout must be in (0, 300) seconds")
         instance = _load_object(args.instance)
         payload = alternate_boolean_degree_solve(
             instance.get("dimension"), instance.get("permutation"), args.timeout_seconds
@@ -384,4 +483,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"independent_verify.py: error: {exc}") from None

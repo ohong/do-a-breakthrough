@@ -28,7 +28,7 @@ from pathlib import Path
 from time import monotonic
 from typing import Iterable, Sequence
 
-from routing import solve_routing, verify_paths
+from routing import MAX_TIMEOUT_MS, solve_routing, verify_paths
 
 
 def hamming(left: int, right: int) -> int:
@@ -170,8 +170,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--timeout-seconds", type=float, default=10.0)
     args = parser.parse_args()
-    if args.timeout_seconds <= 0:
-        raise SystemExit("--timeout-seconds must be positive")
+    if not 0.001 <= args.timeout_seconds <= MAX_TIMEOUT_MS / 1000:
+        parser.error(f"--timeout-seconds must be in [0.001, {MAX_TIMEOUT_MS / 1000}]")
     timeout_ms = round(args.timeout_seconds * 1000)
 
     dimension = 3
