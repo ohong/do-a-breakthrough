@@ -251,17 +251,26 @@ These checks support the proof but are not being substituted for it.
   and validated 961 stored shortest-routing certificates comprising 22,594
   directed-arc occurrences. All checks passed.
 
-Reproduction:
+To audit the saved certificates, use the [re-entry commands](../handoff.md#re-entry-commands).
+To regenerate them, [set up Python and Z3](../code/README.md#setup) and run
+from the repository root.
 
 ```sh
-cd research/szymanski-conjecture/code
-python3 slack_six.py \
-  --output ../results/2026-07-23-slack-six/exhaustive-and-lifts.json \
-  --timeout-seconds 10
-python3 audit_slack_six.py \
-  ../results/2026-07-23-slack-six/exhaustive-and-lifts.json \
-  --output ../results/2026-07-23-slack-six/independent-audit.json
+(
+  set -e
+  cd research/szymanski-conjecture/code
+  work=$(mktemp -d "${TMPDIR:-/tmp}/slack-six.XXXXXX")
+  echo "$work"
+  python3 -B slack_six.py --output "$work/exhaustive-and-lifts.json" \
+    --timeout-seconds 10
+  python3 -B audit_slack_six.py "$work/exhaustive-and-lifts.json" \
+    --output "$work/independent-audit.json"
+  cmp ../results/2026-07-23-slack-six/independent-audit.json "$work/independent-audit.json"
+)
 ```
+
+The regenerated paths and timings can vary. The audit totals should match
+the saved report, in which case `cmp` prints nothing.
 
 Artifacts:
 

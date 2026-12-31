@@ -14,6 +14,9 @@ import z3
 
 Status = Literal["sat", "unsat", "unknown"]
 
+# Z3 takes unsigned 32-bit milliseconds and reserves UINT_MAX for no limit.
+MAX_TIMEOUT_MS = (1 << 32) - 2
+
 
 @dataclass(frozen=True)
 class RoutingResult:
@@ -29,8 +32,8 @@ class RoutingResult:
 
 
 def cube_arcs(dimension: int) -> tuple[tuple[int, int], ...]:
-    if dimension < 0:
-        raise ValueError("dimension must be nonnegative")
+    if type(dimension) is not int or dimension < 0:
+        raise ValueError("dimension must be a nonnegative integer")
     order = 1 << dimension
     return tuple(
         (vertex, vertex ^ (1 << coordinate))
@@ -42,15 +45,13 @@ def cube_arcs(dimension: int) -> tuple[tuple[int, int], ...]:
 def validate_permutation(
     dimension: int, permutation: Sequence[int]
 ) -> tuple[int, ...]:
-    if dimension < 0:
-        raise ValueError("dimension must be nonnegative")
-    order = 1 << dimension
+    if type(dimension) is not int or dimension < 0:
+        raise ValueError("dimension must be a nonnegative integer")
     normalized = tuple(permutation)
-    if len(normalized) != order:
-        raise ValueError(
-            f"permutation has length {len(normalized)}, expected {order}"
-        )
-    if any(not isinstance(target, int) for target in normalized):
+    order = len(normalized)
+    if dimension >= order.bit_length() or order != 1 << dimension:
+        raise ValueError("permutation length must be 2**dimension")
+    if any(type(target) is not int for target in normalized):
         raise ValueError("permutation entries must be integers")
     if sorted(normalized) != list(range(order)):
         raise ValueError(f"entries must be a permutation of 0..{order - 1}")
@@ -109,7 +110,7 @@ def verify_paths(
     """Independently check a routing witness; raise ``ValueError`` on failure."""
     normalized = validate_permutation(dimension, permutation)
     order = 1 << dimension
-    if set(paths) != set(range(order)):
+    if any(type(key) is not int for key in paths) or set(paths) != set(range(order)):
         raise ValueError("paths must contain exactly one entry per source")
 
     used_arcs: dict[tuple[int, int], int] = {}
@@ -117,6 +118,8 @@ def verify_paths(
         path = tuple(paths[source])
         if not path:
             raise ValueError(f"path for source {source} is empty")
+        if any(type(vertex) is not int for vertex in path):
+            raise ValueError(f"noninteger vertex for source {source}")
         if path[0] != source or path[-1] != target:
             raise ValueError(f"wrong endpoints for source {source}: {path}")
         if len(set(path)) != len(path):
@@ -164,8 +167,10 @@ def solve_routing(
     length-zero path and have no variables.
     """
     normalized = validate_permutation(dimension, permutation)
-    if timeout_ms is not None and timeout_ms <= 0:
-        raise ValueError("timeout_ms must be positive")
+    if timeout_ms is not None and (
+        type(timeout_ms) is not int or not 1 <= timeout_ms <= MAX_TIMEOUT_MS
+    ):
+        raise ValueError(f"timeout_ms must be an integer in [1, {MAX_TIMEOUT_MS}]")
 
     arcs = cube_arcs(dimension)
     active_sources = [

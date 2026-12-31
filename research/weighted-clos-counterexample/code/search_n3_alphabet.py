@@ -17,9 +17,10 @@ import z3
 
 from screen_alphabets import (alphabet, block_load, check_deadline, integer_rates,
                               normalize_alphabet, one_bin, packings)
-from search_cegar import Edge, Topology, permuted_matrix
+from search_cegar import Edge, Topology, permuted_matrix, solver_timeout_ms
 from search_n3 import (Candidate, N3CegarSearch, SearchConfig, canonical_key, parse_matrix,
                        random_connected_topology, vertices)
+from search_output import prepare_output, write_result
 
 
 class BudgetExceeded(TimeoutError):
@@ -47,7 +48,10 @@ def topology_from_multiplicities_bounded(left_count, right_count, multiplicities
 
 def parse_matrix_bounded(text, deadline):
     check_total_budget(deadline)
-    rows = [tuple(int(token) for token in row.split(",")) for row in text.split(";")]
+    try:
+        rows = [tuple(int(token) for token in row.split(",")) for row in text.split(";")]
+    except ValueError:
+        raise ValueError("matrix entries must be integers") from None
     columns = len(rows[0])
     if not columns or any(len(row) != columns for row in rows):
         raise ValueError("matrix rows must be nonempty and equal length")
@@ -55,58 +59,6 @@ def parse_matrix_bounded(text, deadline):
     if any(value < 0 for value in multiplicities):
         raise ValueError("multiplicities must be non-negative")
     return topology_from_multiplicities_bounded(len(rows), columns, multiplicities, deadline)
-
-
-def random_connected_topology_bounded(left_count, right_count, edge_count,
-                                      max_multiplicity, generator, deadline):
-    check_total_budget(deadline)
-    cell_count = left_count * right_count
-    if cell_count * max_multiplicity <= 50_000:
-        return random_connected_topology(left_count, right_count, edge_count,
-                                         max_multiplicity, generator)
-    cells = [(left, right) for left in range(left_count) for right in range(right_count)]
-    generator.shuffle(cells)
-    parent = list(range(left_count + right_count))
-
-    def find(vertex):
-        while parent[vertex] != vertex:
-            parent[vertex] = parent[parent[vertex]]
-            vertex = parent[vertex]
-        return vertex
-
-    chosen = []
-    for index, (left, right) in enumerate(cells):
-        if index % 256 == 0:
-            check_total_budget(deadline)
-        left_root = find(left)
-        right_root = find(left_count + right)
-        if left_root == right_root:
-            continue
-        parent[right_root] = left_root
-        chosen.append(left * right_count + right)
-        if len(chosen) == left_count + right_count - 1:
-            break
-    multiplicities = [0] * cell_count
-    for cell in chosen:
-        multiplicities[cell] = 1
-    remaining = edge_count - len(chosen)
-    capacities = [max_multiplicity - mult for mult in multiplicities]
-    total_capacity = sum(capacities)
-    if remaining < 0 or remaining > total_capacity:
-        raise ValueError("edge count incompatible with connected bounded multiplicities")
-    for step in range(remaining):
-        if step % 256 == 0:
-            check_total_budget(deadline)
-        pick = generator.randrange(total_capacity)
-        acc = 0
-        for cell, cap in enumerate(capacities):
-            acc += cap
-            if pick < acc:
-                multiplicities[cell] += 1
-                capacities[cell] -= 1
-                total_capacity -= 1
-                break
-    return topology_from_multiplicities_bounded(left_count, right_count, multiplicities, deadline)
 
 
 def canonical_key_bounded(topology, deadline):
@@ -248,8 +200,7 @@ class AlphabetSearch(N3CegarSearch):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return dict(status="UNKNOWN", reason="total/topology time limit during profile/master construction")
-        self.config = replace(self.config, topology_seconds=remaining)
-        result = super().run().to_json()
+        result = self._solve(time.monotonic(), deadline).to_json()
         if result["status"] == "UNSAT_TOPOLOGY":
             result["reason"] = "exact alphabet master exhausted its constrained weight space"
         if result["status"] != "SAT_WITNESS":
@@ -320,22 +271,29 @@ def controls(config, deadline):
 
 def survey(args, config, weights, deadline):
     generator = random.Random(args.seed)
-    shapes = [tuple(map(int, shape.split("x"))) for shape in args.shapes.split(",")]
     buckets = []
     selected = []
     max_degree = 3 * (1 // min(weights))
     stop_reason = None
     try:
         for edge_count in args.edges:
-            for left, right in shapes:
+            for left, right in args.shapes:
+                check_total_budget(deadline)
+                if not left + right - 1 <= edge_count <= left * right * args.max_multiplicity:
+                    buckets.append(dict(shape=f"{left}x{right}", edges=edge_count,
+                                        sample_attempts=0, eligible_attempts=0,
+                                        eligible_unique_labelled=0,
+                                        eligible_sample_isomorphism_classes=0, selected=0,
+                                        skip_reason="edge count incompatible with connected bounded multiplicities"))
+                    continue
                 pool = {}
                 attempts = 0
                 eligible = 0
                 for _ in range(args.pool):
                     check_total_budget(deadline)
-                    topology = random_connected_topology_bounded(left, right, edge_count,
-                                                                 args.max_multiplicity, generator,
-                                                                 deadline)
+                    topology = random_connected_topology(left, right, edge_count,
+                                                         args.max_multiplicity, generator,
+                                                         deadline=deadline)
                     attempts += 1
                     degrees = [len(topology.incident_edges(side, v)) for side, v in vertices(topology)]
                     if args.min_degree <= max(degrees) <= max_degree:
@@ -355,7 +313,7 @@ def survey(args, config, weights, deadline):
                     selected.append((score, topology))
                     bucket["selected"] += 1
                 buckets.append(bucket)
-    except BudgetExceeded:
+    except TimeoutError:
         stop_reason = "total time limit during survey sampling"
     results = []
     for score, topology in selected:
@@ -386,7 +344,7 @@ def main():
     parser.add_argument("--require-s-gt-1", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--topology-seconds", type=float, default=5)
     parser.add_argument("--total-seconds", type=float, default=100)
-    parser.add_argument("--solver-timeout-ms", type=int, default=5000)
+    parser.add_argument("--solver-timeout-ms", type=solver_timeout_ms, default=5000)
     parser.add_argument("--max-iterations", type=int, default=100000)
     parser.add_argument("--shapes", default="2x3,2x4,3x3,3x4,4x4")
     parser.add_argument("--edges", type=int, nargs="+", default=[12, 17, 22])
@@ -398,52 +356,68 @@ def main():
     deadline = started + args.total_seconds
     if not all(isfinite(limit) for limit in (args.topology_seconds, args.total_seconds)):
         parser.error("time limits must be finite")
-    if min(args.topology_seconds, args.total_seconds, args.solver_timeout_ms,
-           args.max_iterations, args.pool, args.per_bucket, args.max_multiplicity) <= 0:
+    if min(args.topology_seconds, args.total_seconds, args.max_iterations,
+           args.pool, args.per_bucket, args.max_multiplicity) <= 0:
         parser.error("limits must be positive")
     if args.mode == "fixed" and not args.matrix:
         parser.error("--matrix is required in fixed mode")
+    if args.mode == "survey":
+        try:
+            args.shapes = [tuple(map(int, shape.split("x"))) for shape in args.shapes.split(",")]
+            if any(len(shape) != 2 or min(shape) <= 0 for shape in args.shapes):
+                raise ValueError
+        except ValueError:
+            parser.error("--shapes must list positive dimensions such as 2x3,3x3")
+        if min(args.edges) <= 0:
+            parser.error("--edges must be positive")
     config = SearchConfig(5, args.seed, args.solver_timeout_ms, args.topology_seconds,
                           args.max_iterations, 0)
-    if args.mode == "controls":
-        payload = controls(config, deadline)
-    else:
+    if args.mode != "controls":
         try:
             weights = alphabet(args.alphabet, deadline=deadline)
-        except (BudgetExceeded, TimeoutError):
-            if args.mode == "fixed":
-                payload = dict(results=[dict(status="UNKNOWN",
-                                             reason="total time limit during alphabet parsing")])
-            else:
-                payload = dict(topology_sampling_is_exhaustive=False, buckets=[],
-                               selected=0, unsearched=0, results=[],
-                               stop_reason="total time limit during alphabet parsing")
-            payload.update(require_s_gt_1=args.require_s_gt_1, global_colours=5)
+        except ZeroDivisionError:
+            parser.error("--alphabet denominators must be nonzero")
+        except ValueError:
+            parser.error("--alphabet must list comma-separated weights in (0, 1], such as 3/4,1/2,1/3")
+        except TimeoutError:
+            weights = None
+        if args.mode == "fixed" and weights is not None:
+            try:
+                topology = parse_matrix_bounded(args.matrix, deadline)
+            except ValueError as error:
+                parser.error(f"--matrix: {error}")
+            except BudgetExceeded:
+                topology = None
+    prepare_output(parser, args.output)
+    if args.mode == "controls":
+        payload = controls(config, deadline)
+    elif weights is None:
+        if args.mode == "fixed":
+            payload = dict(results=[dict(status="UNKNOWN",
+                                         reason="total time limit during alphabet parsing")])
         else:
-            if args.mode == "fixed":
-                try:
-                    topology = parse_matrix_bounded(args.matrix, deadline)
-                except BudgetExceeded:
-                    result = dict(status="UNKNOWN",
-                                  reason="total time limit during topology construction")
-                else:
-                    result = solve(topology, config, weights, args.require_s_gt_1, deadline)
-                payload = dict(results=[result])
+            payload = dict(topology_sampling_is_exhaustive=False, buckets=[],
+                           selected=0, unsearched=0, results=[],
+                           stop_reason="total time limit during alphabet parsing")
+        payload.update(require_s_gt_1=args.require_s_gt_1, global_colours=5)
+    else:
+        if args.mode == "fixed":
+            if topology is None:
+                result = dict(status="UNKNOWN",
+                              reason="total time limit during topology construction")
             else:
-                payload = survey(args, config, weights, deadline)
-            payload.update(alphabet=list(map(str, weights)), require_s_gt_1=args.require_s_gt_1,
-                           global_colours=5)
+                result = solve(topology, config, weights, args.require_s_gt_1, deadline)
+            payload = dict(results=[result])
+        else:
+            payload = survey(args, config, weights, deadline)
+        payload.update(alphabet=list(map(str, weights)), require_s_gt_1=args.require_s_gt_1,
+                       global_colours=5)
     counts = Counter(result["status"] for result in payload["results"])
     payload.update(mode=args.mode, seed=args.seed,
                    z3_version=z3.get_version_string(), searched=len(payload["results"]),
                    elapsed_seconds=round(time.monotonic() - started, 6),
                    status_counts={s: counts[s] for s in ("SAT_WITNESS", "UNSAT_TOPOLOGY", "UNKNOWN")})
-    output = json.dumps(payload, indent=2, sort_keys=True)
-    if args.output:
-        with args.output.open("x") as file:
-            file.write(output + "\n")
-    else:
-        print(output)
+    write_result(args.output, payload)
     return 0 if payload.get("passed", True) else 1
 
 

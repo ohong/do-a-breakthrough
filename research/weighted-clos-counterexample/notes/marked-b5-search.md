@@ -27,13 +27,14 @@ edges and at most one of those edges is heavy. `SAT_5_COLOURING`,
 Artifact:
 `code/search_marked_b5.py`
 
-Command:
+Run from the repository root.
 
 ```sh
+out=$(mktemp -d "${TMPDIR:-/tmp}/clos.XXXXXX")
 python3 \
   research/weighted-clos-counterexample/code/search_marked_b5.py \
   --total-seconds 220 \
-  --output /tmp/weighted-clos-marked-b5-2x2.json
+  --output "$out/weighted-clos-marked-b5-2x2.json"
 ```
 
 The script enumerates the 22 possible `(heavy, light)` cell values satisfying

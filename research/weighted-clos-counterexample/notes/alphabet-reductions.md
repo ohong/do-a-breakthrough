@@ -81,7 +81,7 @@ arbitrary heavy rates. [Lin et al.](https://epubs.siam.org/doi/10.1137/S00975397
 Ngo and Vu, SIAM J. Comput. 32 (2003), §§1–2, report Lin et al.'s
 divisible-light result and formulate multirate Clos rearrangeability
 as weighted edge-colouring of a bipartite multigraph.
-[Ngo and Vu](https://www.cse.buffalo.edu/~hungngo/papers/ngo-vu-SICOMP03.pdf#page=2)
+[Ngo and Vu](https://doi.org/10.1137/S0097539702408235)
 
 The peeling argument uses a common \(r\) both to bound the
 original light degree and to assign base light matchings safely.

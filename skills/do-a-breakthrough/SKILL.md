@@ -45,6 +45,7 @@ research/<problem-slug>/
   notes/
   audits/
   code/
+  test-corpus/
   results/<run-id>/
   handoff.md
 ```
@@ -320,6 +321,7 @@ At the end of every serious run, create a compact, model-agnostic research bundl
 ```text
 contract.md
 variant-matrix.md
+sources.md
 accepted-ledger.md
 quarantined-claims.md
 failed-routes.md
@@ -330,16 +332,20 @@ environment.md
 manifest.sha256
 ```
 
-When a substantially stronger model arrives:
+When a substantially stronger model arrives, prepare two independent restarts.
 
-1. give one instance only the contract and sources for a **blind restart**;
-2. give another pass the accepted ledger and ask it first to falsify the strongest
-   accepted lemma;
-3. require reproduction of one known positive case, one known negative case, and
-   one stored certificate before new claims are trusted;
-4. assign one exact frontier obligation, not the entire transcript;
-5. compare the blind and informed mechanisms before synthesis;
-6. record model/version, reasoning mode, prompts, and every inherited assumption.
+1. For a **blind restart**, give one instance only the contract, variant matrix,
+   sources, and known-case test specifications. Share only inputs and expected
+   outcomes from `test-corpus/known-positive/` and `test-corpus/known-negative/`.
+   Remove references to prior routes and runs from all blind copies.
+2. For an **informed restart**, give another instance the full bundle.
+3. Have the informed model reproduce one known positive case and one known
+   negative or restricted failure, then independently verify one stored
+   certificate before trusting new claims.
+4. Ask it to falsify the strongest accepted lemma, then assign one exact
+   frontier obligation.
+5. Compare the blind and informed mechanisms before synthesis.
+6. Record model/version, reasoning mode, prompts, and every inherited assumption.
 
 Do not let a new model inherit today’s blocked routes as truth. The ledger is
 evidence to audit, not doctrine.

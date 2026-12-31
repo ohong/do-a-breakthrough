@@ -8,6 +8,7 @@ from collections import Counter
 from functools import cache
 from itertools import permutations
 import json
+import os
 from pathlib import Path
 
 
@@ -20,6 +21,15 @@ EXPECTED_ORBITS = (
     (1, 1, 0, 0, 0), (1, 1, 4, 1, 1), (1, 1, 6, 27, 100),
     (1, 1, 8, 50, 637),
 )
+
+
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        obj[key] = value
+    return obj
 
 
 def symmetries(dimension):
@@ -185,12 +195,28 @@ def shortest_exists(dimension, sigma):
 
 
 def audit(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("expected a JSON object containing 'orbits'")
+    if "orbits" not in payload:
+        raise ValueError("missing field 'orbits'")
+    if not isinstance(payload["orbits"], list):
+        raise ValueError("expected a list for 'orbits'")
     records_by_dimension = {dimension: [] for dimension in range(1, 5)}
-    for record in payload["orbits"]:
+    for index, record in enumerate(payload["orbits"]):
+        if not isinstance(record, dict):
+            raise ValueError(f"orbits[{index}]: expected an object")
+        for key in ("dimension", "tau", "sigma", "displacement", "orbit_size",
+                    "shortest_status", "shortest_only", "shortest_detail", "paths"):
+            if key not in record:
+                raise ValueError(f"orbits[{index}]: missing field {key!r}")
         dimension = record["dimension"]
         if type(dimension) is not int or dimension not in records_by_dimension:
             raise ValueError("unexpected dimension")
+        if not isinstance(record["tau"], list):
+            raise ValueError(f"orbits[{index}]: expected a list for 'tau'")
         records_by_dimension[dimension].append(record)
+    if "summary" not in payload:
+        raise ValueError("missing field 'summary'")
 
     arc_count = 0
     summaries = []
@@ -210,7 +236,8 @@ def audit(payload):
         local_statuses = Counter()
         mask = (1 << dimension) - 1
         for record, tau in zip(records, keys):
-            if (record["displacement"], record["orbit_size"]) != expected[tau]:
+            if (type(record["displacement"]) is not int or type(record["orbit_size"]) is not int
+                    or (record["displacement"], record["orbit_size"]) != expected[tau]):
                 raise ValueError(f"Q{dimension} tau={tau}: wrong displacement or orbit size")
             sigma = [mask - target for target in tau]
             if record["sigma"] != sigma or any(type(target) is not int for target in record["sigma"]):
@@ -218,7 +245,7 @@ def audit(payload):
             status = record["shortest_status"]
             mode = record["shortest_only"]
             detail = record["shortest_detail"]
-            if status not in statuses or mode is not (status == "sat"):
+            if not isinstance(status, str) or status not in statuses or mode is not (status == "sat"):
                 raise ValueError(f"Q{dimension} tau={tau}: inconsistent shortest status")
             if status == "sat" and detail is not None:
                 raise ValueError(f"Q{dimension} tau={tau}: unexpected shortest detail")
@@ -266,18 +293,30 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--require-all-shortest", action="store_true")
     args = parser.parse_args()
+    if args.output.exists() or args.output.is_symlink():
+        parser.error(f"output already exists: {args.output}")
+    for parent in args.output.parents:
+        if parent.exists() or parent.is_symlink():
+            if not parent.is_dir() or not os.access(parent, os.W_OK | os.X_OK):
+                parser.error(f"cannot write to directory: {parent}")
+            break
     try:
-        report = audit(json.loads(args.input.read_text()))
+        report = audit(json.loads(args.input.read_text(), object_pairs_hook=unique_object))
         if args.require_all_shortest and report["unrestricted_witnesses"] != 0:
             raise ValueError(
                 f"expected zero unrestricted witnesses, found {report['unrestricted_witnesses']}"
             )
     except ValueError as error:
-        raise SystemExit(str(error)) from None
+        raise ValueError(f"{args.input}: {error}") from error
     rendered = json.dumps(report, indent=2, sort_keys=True)
-    args.output.write_text(rendered + "\n")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("x") as output:
+        output.write(rendered + "\n")
     print(rendered)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"audit_slack_eight.py: error: {exc}") from None

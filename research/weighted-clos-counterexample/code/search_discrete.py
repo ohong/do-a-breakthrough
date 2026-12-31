@@ -14,12 +14,15 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import math
 import sys
 import time
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Iterator
+
+from search_output import prepare_output, write_result
 
 
 @dataclass(frozen=True)
@@ -289,15 +292,6 @@ def witness_json(
     }
 
 
-def write_witness(path: Path | None, witness: dict[str, object]) -> None:
-    text = json.dumps(witness, indent=2, sort_keys=True) + "\n"
-    if path is None:
-        print(text, end="")
-    else:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--left", type=int, default=3)
@@ -325,10 +319,13 @@ def parse_args() -> argparse.Namespace:
             parser.error(f"--{name.replace('_', '-')} must be positive")
     if args.den_min < 2 or args.den_max < args.den_min:
         parser.error("require 2 <= --den-min <= --den-max")
-    if args.grid_limit < 0 or args.max_colour_nodes < 0 or args.seconds <= 0:
-        parser.error("grid/node limits must be nonnegative and --seconds positive")
+    if args.grid_limit < 0 or args.max_colour_nodes < 0:
+        parser.error("grid/node limits must be nonnegative")
+    if not 0 < args.seconds < math.inf:
+        parser.error("--seconds must be positive and finite")
     if args.edges > args.left * args.right * args.max_multiplicity:
         parser.error("edge count exceeds the multiplicity-matrix capacity")
+    prepare_output(parser, args.output)
     return args
 
 
@@ -485,7 +482,7 @@ def main() -> int:
 
     elapsed = time.monotonic() - started
     if witness is not None:
-        write_witness(args.output, witness)
+        write_result(args.output, witness)
         summary = {
             "witness_found": True,
             "output": str(args.output) if args.output else "stdout",

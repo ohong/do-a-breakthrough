@@ -63,7 +63,18 @@ function printCalibration(
 }
 
 if (require.main === module) {
-  if (runCli()) {
+  const args = process.argv.slice(2);
+  const script = require("node:path").relative(process.cwd(), process.argv[1]);
+  const usage =
+    `Usage: node ${script} [-h | --help]\n` +
+    "Run without arguments to check both bundled witnesses and the Figure 6 calibration.\n" +
+    "The verifier accepts no input files.\n";
+  if (args.length === 1 && (args[0] === "-h" || args[0] === "--help")) {
+    process.stdout.write(usage);
+  } else if (args.length > 0) {
+    process.stderr.write(`FAIL Unsupported arguments.\n${usage}`);
+    process.exitCode = 2;
+  } else if (runCli()) {
     try {
       printCalibration();
     } catch (error) {

@@ -2,7 +2,8 @@
 
 Status: **blocked research handoff, not a solution**
 
-Search and audit date: 2026-07-23
+The initial search and audit ran on 2026-07-23. The [handoff](handoff.md)
+incorporates the follow-up results from 2026-12-09.
 
 This record studies the surviving rearrangeability conjecture for the
 bidirected hypercube: every permutation of the vertices should admit
@@ -43,8 +44,9 @@ out a novelty certification.
   (hence integral) infeasibility; proving every such inequality would establish
   only fractional routability, not the required integral packing.
 - Several restricted induction architectures are explicitly refuted without
-  refuting the conjecture. A constructive single-cycle theorem survives for
-  cycle lengths \(2\le k\le d+1\).
+  refuting the conjecture. The July argument covers a single nontrivial cycle
+  of length \(2\le k\le d+1\). The [December follow-up](notes/d-plus-two-theorem.md)
+  covers \(k=d+2\) for \(d\ge2\). Expert review is pending.
 
 See `ledger.md` for the claim-by-claim audit status and `handoff.md` for the
 next bounded targets.
@@ -64,6 +66,7 @@ next bounded targets.
 - `notes/solver-theory.md`, `notes/solver-structural.md`: full derivations.
 - `notes/theory-audit.md`, `notes/structural-audit.md`,
   `notes/computational-audit.md`: hostile reviews.
-- `code/`: reproducible solvers and independent validators.
+- [Routing checker](code/README.md) and [re-entry commands](handoff.md#re-entry-commands)
+  for the solvers and independent validators.
 - `results/`: immutable experiment inputs, witnesses, and audit certificates.
 - `handoff.md`: honest blocked handoff and next frontiers.

@@ -6,11 +6,13 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import os
 import random
 from pathlib import Path
 
 import z3
 
+from evidence import write_new
 from routing import RoutingResult, hamming_distance, solve_routing
 
 
@@ -78,12 +80,21 @@ def result_record(name: str, result: RoutingResult) -> dict[str, object]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--output-dir", type=Path, required=True, help="new or empty directory"
+    )
     parser.add_argument("--timeout-seconds", type=float, default=20.0)
     args = parser.parse_args()
-    if not 0 < args.timeout_seconds <= 295:
-        parser.error("timeout must be in (0, 295] seconds")
-    args.output_dir.mkdir(parents=True, exist_ok=True)
+    if not 0.001 <= args.timeout_seconds <= 295:
+        parser.error("timeout must be in [0.001, 295] seconds")
+    try:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        if any(args.output_dir.iterdir()):
+            parser.error(f"--output-dir must be empty: {args.output_dir}")
+        if not os.access(args.output_dir, os.W_OK | os.X_OK):
+            parser.error(f"cannot write to directory: {args.output_dir}")
+    except OSError as exc:
+        parser.error(str(exc))
 
     work: list[tuple[str, int, list[int], bool]] = []
     for dimension in (1, 2):
@@ -162,19 +173,20 @@ def main() -> int:
         record = result_record(name, result)
         records.append(record)
         instance_path = args.output_dir / f"{name}.instance.json"
-        instance_path.write_text(
+        write_new(
+            instance_path,
             json.dumps(
                 {"dimension": dimension, "permutation": permutation}, indent=2
             )
-            + "\n"
+            + "\n",
         )
         result_path = args.output_dir / f"{name}.result.json"
-        result_path.write_text(json.dumps(record, indent=2) + "\n")
+        write_new(result_path, json.dumps(record, indent=2) + "\n")
         if result.status == "unsat" and not shortest_only:
             smt2_path = args.output_dir / f"{name}.unsat.smt2"
             if result.smt2 is None:
                 raise RuntimeError("missing SMT-LIB for unrestricted UNSAT")
-            smt2_path.write_text(result.smt2)
+            write_new(smt2_path, result.smt2)
             unrestricted_unsat = True
             print("STOP: unrestricted UNSAT candidate preserved", flush=True)
             break
@@ -191,9 +203,7 @@ def main() -> int:
         },
         "records": records,
     }
-    (args.output_dir / "summary.json").write_text(
-        json.dumps(summary, indent=2) + "\n"
-    )
+    write_new(args.output_dir / "summary.json", json.dumps(summary, indent=2) + "\n")
     print(json.dumps({key: value for key, value in summary.items() if key != "records"}))
     return 3 if unrestricted_unsat else 0
 

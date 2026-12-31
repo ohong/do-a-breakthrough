@@ -14,6 +14,14 @@ from collections import Counter
 from collections.abc import Iterable
 
 
+ASSERTIONS_REQUIRED = (
+    "This audit requires assertions. Unset PYTHONOPTIMIZE and run without -O or -OO."
+)
+# The CLI checks after parsing so --help still works under optimized Python.
+if not __debug__ and __name__ != "__main__":
+    raise RuntimeError(ASSERTIONS_REQUIRED)
+
+
 Arc = tuple[int, int]
 Path = tuple[int, ...]
 
@@ -247,16 +255,18 @@ def check_benes_example() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--max-dimension", type=int, default=4)
-    args = parser.parse_args()
-
     expected = {
         1: Counter({0: 1, 2: 1}),
         2: Counter({0: 1, 2: 4, 4: 14}),
         3: Counter({0: 1, 2: 12, 4: 114}),
         4: Counter({0: 1, 2: 32, 4: 688}),
     }
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--max-dimension", type=int, choices=expected, default=4)
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error(ASSERTIONS_REQUIRED)
+
     for dimension in range(1, args.max_dimension + 1):
         counts: Counter[int] = Counter()
         seen: set[tuple[int, ...]] = set()

@@ -77,18 +77,38 @@ the argument requires expert review.
 
 ## Re-entry commands
 
+After [setting up Python and Z3](code/README.md#setup), run these checks
+from the repository root. They read the saved evidence and write new audit
+reports to the temporary directory printed below.
+
 ```sh
-cd research/szymanski-conjecture/code
-python3 -m unittest -v test_routing.py
-python3 independent_verify.py certificates ../results/2026-07-23-exact-routing \
-  --output ../results/2026-07-23-exact-routing/audit-certificate-verification.json
-python3 audit_structural.py
-python3 audit_slack_six.py \
-  ../results/2026-07-23-slack-six/exhaustive-and-lifts.json \
-  --output ../results/2026-07-23-slack-six/independent-audit.json
+(
+  set -e
+  cd research/szymanski-conjecture/code
+  work=$(mktemp -d "${TMPDIR:-/tmp}/audit.XXXXXX")
+  echo "$work"
+  batch=../results/2026-07-23-exact-routing
+  six=../results/2026-07-23-slack-six
+  python3 -B -m unittest -v test_routing.py
+  python3 -B independent_verify.py certificates "$batch" \
+    --require-calibration-batch \
+    --require-shortest-witness audit-q5-high-distance-random-a-shortest-path-search-240s.json \
+    --output "$work/certificates.json"
+  cmp "$batch/audit-certificate-verification.json" "$work/certificates.json"
+  python3 -B audit_structural.py
+  python3 -B audit_slack_six.py "$six/exhaustive-and-lifts.json" \
+    --output "$work/slack-six.json"
+  cmp "$six/independent-audit.json" "$work/slack-six.json"
+)
 ```
 
-The saved evidence is tracked. New research files are ignored by default. Run
-`scripts/replay-handoffs.sh` from the repository root to check the committed
-certificates and the other studies’ controls. The replay requires Node and a
-Python interpreter with Z3. It leaves the original results untouched.
+Both `cmp` commands should be silent. The calibration check matches case names,
+permutations and modes against all 84 original inputs. It covers every
+permutation of Q1 and Q2 in both modes, the six recorded inputs each for Q3
+and Q4 in both modes, and the eight unrestricted Q5 inputs. The first report
+counts the 83 original SAT certificates. The verifier checks the separate Q5
+witness without changing those counts. The slack-six audit checks 961 certificates.
+
+Git tracks the saved evidence and ignores new research files by default.
+The [repository replay](../../README.md#replay-the-saved-studies) also checks
+the December follow-ups and the other studies’ controls.

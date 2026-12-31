@@ -14,7 +14,7 @@ survey below samples larger shapes. The [alphabet search](alphabet-reductions.md
 also covers restored shapes. Their paper reports \(m(3,r)\le6\) with
 the proof omitted.
 
-[Ngo and Vu, SIAM J. Comput. 2003, Corollaries 5.2–5.3](https://cse.buffalo.edu/~hungngo/papers/ngo-vu-SICOMP03.pdf#page=8)
+[Ngo and Vu, SIAM J. Comput. 2003, Corollaries 5.2–5.3](https://doi.org/10.1137/S0097539702408235)
 
 ## Exact encoding
 
@@ -32,6 +32,8 @@ the proof omitted.
 - A candidate is emitted only after both SMT UNSAT and an exact
   `fractions.Fraction` backtracker find no five-colouring.
 
+Run the following commands from the repository root.
+
 Controls:
 
 ```sh
@@ -48,6 +50,7 @@ exhaustively harmless under five colours (`UNSAT_TOPOLOGY`).
 Command:
 
 ```sh
+out=$(mktemp -d "${TMPDIR:-/tmp}/clos.XXXXXX")
 python3 research/weighted-clos-counterexample/code/search_n3.py \
   --mode survey \
   --seed 20260723 \
@@ -59,7 +62,7 @@ python3 research/weighted-clos-counterexample/code/search_n3.py \
   --solver-timeout-ms 5000 \
   --max-iterations 20000 \
   --progress-every 1000 \
-  --output /tmp/weighted-clos-n3-focused.json
+  --output "$out/weighted-clos-n3-focused.json"
 ```
 
 Frontier:
@@ -105,15 +108,22 @@ The four unknowns were rerun sequentially with the same seed, 45 seconds per
 topology, a 30-second solver-call timeout, and 100,000 maximum CEGAR iterations:
 
 ```sh
-python3 research/weighted-clos-counterexample/code/search_n3.py \
-  --mode fixed --matrix '<matrix>' \
-  --seed 20260723 \
-  --topology-seconds 45 \
-  --total-seconds 235 \
-  --solver-timeout-ms 30000 \
-  --max-iterations 100000 \
-  --progress-every 2000 \
-  --output /tmp/n3-resume-<name>.json
+out=$(mktemp -d "${TMPDIR:-/tmp}/clos.XXXXXX")
+i=0
+for matrix in '0,2,1;2,3,2;0,1,1' '1,0,2;1,2,3;1,0,2' \
+              '2,3,2,1;0,1,0,1;0,0,0,2' '0,0,1,0;0,0,2,2;2,1,3,1'
+do
+  i=$((i + 1))
+  python3 research/weighted-clos-counterexample/code/search_n3.py \
+    --mode fixed --matrix "$matrix" \
+    --seed 20260723 \
+    --topology-seconds 45 \
+    --total-seconds 235 \
+    --solver-timeout-ms 30000 \
+    --max-iterations 100000 \
+    --progress-every 2000 \
+    --output "$out/n3-resume-$i.json"
+done
 ```
 
 All four closed as `UNSAT_TOPOLOGY`:
@@ -165,9 +175,9 @@ independent row permutations, independent column permutations, and transposing
 the matrix (swapping the two bipartitions). There are 13 classes before the
 transpose quotient and 10 after it.
 
-The ephemeral harness used:
+The original Python harness ran this fragment for each topology.
 
-```sh
+```python
 # Generate with search_cegar.generate_topologies(3,3,3,3,5,9,1),
 # quotient transpose using search_n3.canonical_key, then for every topology:
 N3CegarSearch(
@@ -183,8 +193,8 @@ N3CegarSearch(
 ).run()
 ```
 
-Exact output was retained at
-`/tmp/n3-simple-3x3-exhaustive.json`.
+The original run wrote `/tmp/n3-simple-3x3-exhaustive.json`. The repository
+contains the summary below. The temporary JSON file was not archived.
 
 | Edges | Canonical topologies | `UNSAT_TOPOLOGY` | `UNKNOWN` | `SAT_WITNESS` |
 |---:|---:|---:|---:|---:|

@@ -20,13 +20,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import itertools
-import json
-import sys
 import time
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator, Sequence
+from typing import Sequence
+
+from search_output import prepare_output, write_result
 
 
 COLOUR_COUNT = 5
@@ -149,14 +149,6 @@ def canonical_cells(
         for transpose in (False, True)
     ]
     return min(candidates)
-
-
-def enumerate_domain() -> Iterator[MarkedInstance]:
-    options = cell_options()
-    for cells in itertools.product(options, repeat=4):
-        instance = MarkedInstance((cells[0], cells[1], cells[2], cells[3]))
-        if retained_by_b5(instance):
-            yield instance
 
 
 def expand_edges(instance: MarkedInstance) -> tuple[Edge, ...]:
@@ -399,8 +391,7 @@ def witness_json(
 def exhaust_2x2(total_seconds: float) -> dict[str, object]:
     started = time.monotonic()
     deadline = started + total_seconds
-    options = cell_options()
-    scanned = len(options) ** 4
+    scanned = 0
     retained_by_edges: Counter[int] = Counter()
     orbit_keys: set[tuple[Cell, Cell, Cell, Cell]] = set()
     orbit_edges: dict[tuple[Cell, Cell, Cell, Cell], int] = {}
@@ -413,10 +404,14 @@ def exhaust_2x2(total_seconds: float) -> dict[str, object]:
     candidate_witness: dict[str, object] | None = None
     stop_reason = "domain exhausted"
 
-    for instance in enumerate_domain():
+    for cells in itertools.product(cell_options(), repeat=4):
         if time.monotonic() >= deadline:
             stop_reason = "total time limit"
             break
+        instance = MarkedInstance((cells[0], cells[1], cells[2], cells[3]))
+        scanned += 1
+        if not retained_by_b5(instance):
+            continue
         retained += 1
         retained_by_edges[instance.edge_count] += 1
         key = canonical_cells(instance.cells)
@@ -529,19 +524,9 @@ def main() -> int:
     args = parser.parse_args()
     if not 0 < args.total_seconds <= 235:
         parser.error("--total-seconds must be in (0,235]")
+    prepare_output(parser, args.output)
     payload = exhaust_2x2(args.total_seconds)
-    output = json.dumps(payload, indent=2, sort_keys=True) + "\n"
-    if args.output is None:
-        sys.stdout.write(output)
-    else:
-        args.output.write_text(output, encoding="utf-8")
-        print(
-            json.dumps(
-                {"event": "result_written", "path": str(args.output.resolve())},
-                sort_keys=True,
-            ),
-            file=sys.stderr,
-        )
+    write_result(args.output, payload, announce=True)
     return 0 if payload["status"] != "COUNTEREXAMPLE_FOUND" else 2
 
 

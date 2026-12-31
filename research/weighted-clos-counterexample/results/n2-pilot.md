@@ -29,16 +29,17 @@ multigraph topology with 8 or 9 edges and edge multiplicity at most 4:
 - no witness;
 - 95.353261 seconds with the mixed-weight restriction disabled.
 
-Command:
+Run from `research/weighted-clos-counterexample`.
 
-```text
+```sh
+out=$(mktemp -d "${TMPDIR:-/tmp}/clos.XXXXXX")
 python3 code/search_cegar.py --mode survey \
   --left-min 3 --left-max 3 --right-min 3 --right-max 3 \
   --edge-min 8 --edge-max 9 --max-multiplicity 4 \
   --max-topologies 600 --topology-seconds 8 --total-seconds 240 \
   --solver-timeout-ms 8000 --max-iterations 20000 \
   --progress-every 1000 --no-enforce-mixed-weights \
-  --output /tmp/weighted-clos-3x3-e8-e9-unrestricted.json
+  --output "$out/weighted-clos-3x3-e8-e9-unrestricted.json"
 ```
 
 The initial default run also exhausted the same 486 topologies, but only in the

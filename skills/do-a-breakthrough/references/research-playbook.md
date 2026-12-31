@@ -753,6 +753,9 @@ Ask the new model for a fresh approach without exposing current routes.
 ### Informed packet
 
 ```text
+contract.md
+variant-matrix.md
+sources.md
 accepted-ledger.md
 quarantined-claims.md
 failed-routes.md
